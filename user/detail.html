@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="../assets/css/portal.css">
   <script src="../assets/js/auth.js" defer></script>
   <script src="../assets/js/booking-store.js" defer></script>
+  <script src="../assets/js/payment-store.js" defer></script>
   <script src="../assets/js/fields.js" defer></script>
   <script src="js/booking.js" defer></script>
 </head>
@@ -63,10 +64,19 @@
           <label for="booking-end-time">Jam selesai</label>
           <select id="booking-end-time" name="endTime" required></select>
 
-          <button class="book-button" type="submit">Kirim pemesanan</button>
+          <section class="booking-summary" id="booking-summary" aria-live="polite" hidden>
+            <h3>Ringkasan biaya</h3>
+            <dl>
+              <div><dt>Jadwal</dt><dd id="booking-summary-schedule"></dd></div>
+              <div><dt>Durasi</dt><dd id="booking-summary-duration"></dd></div>
+              <div class="booking-summary-total"><dt>Total pembayaran</dt><dd id="booking-summary-total"></dd></div>
+            </dl>
+          </section>
+          <button class="book-button" type="submit">Lanjut ke pembayaran</button>
           <p class="booking-form-message" id="booking-message" role="status" aria-live="polite"></p>
         </form>
-        <p class="booking-help">Pilih jam mulai dan selesai per 1 jam. Jadwal tersedia setiap jam selama 24 jam; jam yang sudah dipesan tidak dapat dipilih. Pemesanan menunggu konfirmasi admin.</p>
+        <p class="booking-help">Pilih jam mulai dan selesai per 1 jam. Jadwal tersedia setiap jam selama 24 jam; jam yang sudah dipesan tidak dapat dipilih. Total biaya dihitung otomatis berdasarkan durasi.</p>
+        <p class="booking-form-message is-error" id="payment-readiness" role="status" hidden></p>
       </section>
     </div>
   </main>

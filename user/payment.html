@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#c62828">
+  <title>Pembayaran | DioFid Arena</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+  <link rel="stylesheet" href="../assets/css/portal.css">
+  <script src="../assets/js/auth.js" defer></script>
+  <script src="../assets/js/booking-store.js" defer></script>
+  <script src="../assets/js/payment-store.js" defer></script>
+  <script src="js/payment.js" defer></script>
+</head>
+<body data-page="user">
+  <header class="fields-header">
+    <a class="brand" href="index.html" aria-label="DioFid Arena, menu pelanggan">
+      <img class="brand-mark" src="../assets/logo.svg" alt="">
+      <span>DioFid Arena</span>
+    </a>
+    <nav class="user-nav" aria-label="Menu pelanggan">
+      <a href="index.html">Pilih Lapangan</a>
+      <a href="cara-pesan.html">Cara Pesan</a>
+    </nav>
+    <div class="header-actions">
+      <span class="welcome-name">Halo, <strong data-session-name></strong></span>
+      <button class="logout-button" type="button" data-logout>Keluar</button>
+    </div>
+  </header>
+
+  <main class="fields-layout">
+    <a class="portal-back-link" href="index.html">← Kembali ke daftar lapangan</a>
+    <p class="portal-message is-error" id="payment-error" role="status" hidden></p>
+    <div class="payment-layout" id="payment-content" hidden>
+      <section class="payment-panel" aria-labelledby="payment-title">
+        <p class="eyebrow">RINGKASAN PESANAN</p>
+        <h1 id="payment-title">Pembayaran</h1>
+        <dl class="payment-summary-list">
+          <div><dt>Lapangan</dt><dd id="payment-field"></dd></div>
+          <div><dt>Tanggal</dt><dd id="payment-date"></dd></div>
+          <div><dt>Waktu</dt><dd id="payment-time"></dd></div>
+          <div><dt>Durasi</dt><dd id="payment-duration"></dd></div>
+          <div class="payment-total"><dt>Total pembayaran</dt><dd id="payment-total"></dd></div>
+        </dl>
+      </section>
+
+      <section class="payment-panel" aria-labelledby="payment-method-title">
+        <p class="eyebrow">METODE PEMBAYARAN</p>
+        <h2 id="payment-method-title">Pilih cara pembayaran</h2>
+        <form id="payment-form">
+          <fieldset class="payment-methods" id="payment-methods">
+            <legend>Metode yang tersedia</legend>
+          </fieldset>
+          <div class="payment-instructions" id="payment-instructions" aria-live="polite"></div>
+          <button class="book-button payment-submit" type="submit">Simpan pilihan pembayaran</button>
+          <p class="booking-form-message" id="payment-message" role="status" aria-live="polite"></p>
+        </form>
+        <p class="booking-help">Pembayaran pada demo ini tidak diverifikasi otomatis. Ikuti instruksi metode pilihan Anda dan tunggu konfirmasi admin.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

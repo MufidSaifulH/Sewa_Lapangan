@@ -24,7 +24,12 @@
         booking.customerEmail,
         booking.fieldName,
         formatDate(booking.date, booking.endTime ? `${booking.time}–${booking.endTime}` : booking.time),
-        formatPrice(booking.price)
+        formatPrice(booking.price),
+        booking.paymentMethod === "qris"
+          ? "QRIS"
+          : booking.paymentMethod === "transfer"
+            ? "Transfer bank"
+            : "Belum dipilih"
       ].forEach((value) => {
         const cell = document.createElement("td");
         cell.textContent = value;

@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="../assets/css/portal.css">
   <script src="js/layout.js" defer></script>
   <script src="../assets/js/auth.js" defer></script>
+  <script src="../assets/js/payment-store.js" defer></script>
+  <script src="js/settings.js" defer></script>
 </head>
 <body data-page="admin" data-admin-page="settings">
   <div class="layout">
@@ -33,10 +35,49 @@
           </div>
         </section>
 
-        <section class="panel page-notice" aria-labelledby="settings-notice-title">
-          <h2 id="settings-notice-title">Pengaturan belum tersedia</h2>
-          <p>Pengaturan venue belum terhubung ke penyimpanan. Anda dapat mengatur jam operasional dan informasi setiap lapangan melalui halaman Lapangan.</p>
-          <a class="text-link" href="fields.html">Kelola lapangan</a>
+        <section class="panel payment-settings-panel" aria-labelledby="settings-notice-title">
+          <div class="panel-heading">
+            <div>
+              <h2 id="settings-notice-title">Metode pembayaran</h2>
+              <p>Siapkan informasi QRIS dan rekening transfer yang akan ditampilkan kepada pelanggan.</p>
+            </div>
+          </div>
+          <form id="payment-settings-form" class="field-form payment-settings-form">
+            <fieldset class="payment-settings-group">
+              <legend>QRIS</legend>
+              <label>
+                Gambar kode QRIS
+                <input name="qrisImage" type="file" accept="image/png,image/jpeg,image/webp">
+                <span class="field-input-hint">Unggah gambar PNG, JPG, atau WebP maksimal 1 MB.</span>
+              </label>
+              <img class="settings-qris-preview" id="qris-preview" alt="Pratinjau kode QRIS" hidden>
+              <label class="settings-remove-qris">
+                <input name="removeQris" type="checkbox">
+                Hapus gambar QRIS tersimpan
+              </label>
+            </fieldset>
+
+            <fieldset class="payment-settings-group">
+              <legend>Transfer bank</legend>
+              <label>
+                Nama bank
+                <input name="bankName" type="text" maxlength="60" placeholder="Contoh: BCA">
+              </label>
+              <label>
+                Nomor rekening
+                <input name="accountNumber" type="text" maxlength="40" inputmode="numeric" placeholder="Nomor rekening tujuan">
+              </label>
+              <label>
+                Nama pemilik rekening
+                <input name="accountName" type="text" maxlength="100" placeholder="Nama sesuai rekening">
+              </label>
+            </fieldset>
+
+            <div class="field-form-actions">
+              <button class="primary-button" type="submit">Simpan metode pembayaran</button>
+            </div>
+            <p class="field-form-message" id="payment-settings-message" role="status" aria-live="polite"></p>
+          </form>
         </section>
       </div>
     </main>

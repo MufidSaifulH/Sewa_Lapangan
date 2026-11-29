@@ -18,6 +18,7 @@
       typeof booking.date === "string" &&
       typeof booking.time === "string" &&
       (booking.endTime === undefined || typeof booking.endTime === "string") &&
+      (booking.paymentMethod === undefined || ["qris", "transfer"].includes(booking.paymentMethod)) &&
       Number.isFinite(booking.price) &&
       STATUSES.includes(booking.status) &&
       typeof booking.createdAt === "string"
@@ -147,5 +148,16 @@
     localStorage.setItem(BOOKINGS_KEY, JSON.stringify(bookings));
   };
 
-  window.DioFidBookingStore = { loadBookings, getSlots, createBooking, updateStatus };
+  const setPaymentMethod = (id, paymentMethod) => {
+    if (!["qris", "transfer"].includes(paymentMethod)) {
+      throw new Error("Metode pembayaran tidak valid.");
+    }
+    const bookings = loadBookings();
+    const booking = bookings.find((item) => item.id === id);
+    if (!booking) throw new Error("Pemesanan tidak ditemukan.");
+    booking.paymentMethod = paymentMethod;
+    localStorage.setItem(BOOKINGS_KEY, JSON.stringify(bookings));
+  };
+
+  window.DioFidBookingStore = { loadBookings, getSlots, createBooking, updateStatus, setPaymentMethod };
 })();
