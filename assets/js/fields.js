@@ -1,79 +1,8 @@
 (() => {
-  const FIELDS_KEY = "diofid-arena-fields";
   const MAX_PHOTO_SIZE = 1024 * 1024;
-  const DEFAULT_FIELDS = [
-    {
-      id: "seed-futsal-a",
-      name: "Futsal A",
-      sport: "Futsal",
-      type: "Indoor, rumput sintetis",
-      facilities: "Bola futsal, ruang ganti, toilet",
-      price: 150000,
-      openTime: "08:00",
-      closeTime: "22:00",
-      description: "Lapangan futsal rumput sintetis, cocok untuk pertandingan bersama teman.",
-      photo: "",
-      active: true
-    },
-    {
-      id: "seed-badminton-1",
-      name: "Badminton 1",
-      sport: "Badminton",
-      type: "Indoor, lantai vinyl",
-      facilities: "Raket dan shuttlecock, ruang tunggu, toilet",
-      price: 80000,
-      openTime: "08:00",
-      closeTime: "22:00",
-      description: "Lapangan indoor dengan pencahayaan nyaman untuk bermain kapan saja.",
-      photo: "",
-      active: true
-    },
-    {
-      id: "seed-basket-indoor",
-      name: "Basket Indoor",
-      sport: "Basket",
-      type: "Indoor, lantai kayu",
-      facilities: "Bola basket, ruang ganti, toilet",
-      price: 200000,
-      openTime: "08:00",
-      closeTime: "22:00",
-      description: "Lapangan basket indoor dengan area bermain luas dan fasilitas penonton.",
-      photo: "",
-      active: true
-    }
-  ];
   let handleEditField = () => {};
   let handleDeleteField = () => {};
-
-  const isField = (field) => field &&
-    typeof field.id === "string" &&
-    typeof field.name === "string" &&
-    typeof field.sport === "string" &&
-    typeof field.type === "string" &&
-    (field.facilities === undefined || typeof field.facilities === "string") &&
-    Number.isFinite(field.price) &&
-    typeof field.openTime === "string" &&
-    typeof field.closeTime === "string" &&
-    typeof field.description === "string" &&
-    typeof field.photo === "string" &&
-    typeof field.active === "boolean";
-
-  const loadFields = () => {
-    const stored = localStorage.getItem(FIELDS_KEY);
-    if (stored === null) {
-      localStorage.setItem(FIELDS_KEY, JSON.stringify(DEFAULT_FIELDS));
-      return DEFAULT_FIELDS.slice();
-    }
-
-    const fields = JSON.parse(stored);
-    if (!Array.isArray(fields) || !fields.every(isField)) {
-      throw new Error("Data lapangan tidak valid. Periksa penyimpanan browser Anda.");
-    }
-    return fields.map((field) => ({
-      ...field,
-      facilities: typeof field.facilities === "string" ? field.facilities : ""
-    }));
-  };
+  const loadFields = async () => (await window.DioFidAuth.request("fields")).fields;
 
   const formatPrice = (price) => `Rp ${new Intl.NumberFormat("id-ID").format(price)}`;
 
@@ -181,11 +110,6 @@
     renderUserFields(fields);
   };
 
-  const saveFields = (updatedFields) => {
-    localStorage.setItem(FIELDS_KEY, JSON.stringify(updatedFields));
-    render(updatedFields);
-  };
-
   const readPhoto = (file) => new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.addEventListener("load", () => resolve(reader.result));
@@ -224,12 +148,15 @@
       form.scrollIntoView({ behavior: "smooth", block: "start" });
     };
 
-    handleDeleteField = (field) => {
+    handleDeleteField = async (field) => {
       if (!window.confirm(`Hapus lapangan "${field.name}"?`)) return;
       try {
-        const updatedFields = fields.filter((item) => item.id !== field.id);
-        saveFields(updatedFields);
-        fields = updatedFields;
+        await window.DioFidAuth.request("fields", {
+          method: "DELETE",
+          body: { id: field.id }
+        });
+        fields = await loadFields();
+        render(fields);
         resetForm();
         showFormMessage("Lapangan berhasil dihapus.", false);
       } catch (error) {
@@ -264,8 +191,8 @@
         showFormMessage("Nama lapangan tersebut sudah digunakan.", true);
         return;
       }
-      if (photoFile && !photoFile.type.startsWith("image/")) {
-        showFormMessage("File foto harus berupa gambar.", true);
+      if (photoFile && !["image/jpeg", "image/png", "image/gif", "image/webp"].includes(photoFile.type)) {
+        showFormMessage("Foto harus berformat JPEG, PNG, GIF, atau WebP.", true);
         return;
       }
       if (photoFile && photoFile.size > MAX_PHOTO_SIZE) {
@@ -276,7 +203,7 @@
       try {
         const photo = photoFile ? await readPhoto(photoFile) : (existing ? existing.photo : "");
         const field = {
-          id: existing ? existing.id : `field-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+          ...(existing ? { id: existing.id } : {}),
           name,
           sport,
           type,
@@ -288,16 +215,16 @@
           photo,
           active: data.get("active") === "true"
         };
-        const updatedFields = existing
-          ? fields.map((item) => item.id === existing.id ? field : item)
-          : [...fields, field];
-
-        saveFields(updatedFields);
-        fields = updatedFields;
+        await window.DioFidAuth.request("fields", {
+          method: "POST",
+          body: field
+        });
+        fields = await loadFields();
+        render(fields);
         resetForm();
         showFormMessage(existing ? "Perubahan lapangan berhasil disimpan." : "Lapangan berhasil ditambahkan.", false);
       } catch (error) {
-        showFormMessage(error.message || "Lapangan tidak dapat disimpan. Periksa kapasitas penyimpanan browser.", true);
+        showFormMessage(error.message || "Lapangan tidak dapat disimpan.", true);
       }
     });
 
@@ -307,16 +234,16 @@
   window.DioFidFields = { loadFields };
 
   document.addEventListener("DOMContentLoaded", () => {
-    try {
-      let fields = loadFields();
+    loadFields().then((loadedFields) => {
+      let fields = loadedFields;
       const adminForm = document.getElementById("field-form");
       if (adminForm) {
-        setupAdmin(fields);
+        fields = setupAdmin(fields);
       }
       render(fields);
-    } catch (error) {
+    }).catch((error) => {
       const output = document.getElementById("field-form-message") || document.getElementById("booking-message");
       if (output) output.textContent = error.message || "Data lapangan tidak dapat dimuat.";
-    }
+    });
   });
 })();

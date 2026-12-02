@@ -1,28 +1,45 @@
 # Sewa_Lapangan
 Tugas Project PPW_2
 
-## Portal akun
+## Menjalankan aplikasi
 
-- Buka `index.html` melalui localhost untuk masuk atau mendaftar.
-- Pendaftaran membuat akun dengan role `user`; setelah login, user diarahkan ke menu lapangan.
-- Akun demo admin: `admin@diofidarena.com` / `Admin123!`.
-- Keluar menggunakan tombol **Keluar** di halaman masing-masing role.
-- Menu admin berpindah ke halaman terpisah: Dashboard, Lapangan, Pemesanan, Pelanggan, dan Laporan. Dashboard dan menu Pemesanan menampilkan transaksi dari pemesanan pelanggan; admin dapat mengubah status transaksi.
-- Admin dapat menambah, mengubah, menonaktifkan, dan menghapus lapangan dari bagian **Kelola Lapangan**. Informasi yang dikelola meliputi nama, olahraga, jenis/permukaan, harga per jam, jam operasional, foto, dan keterangan.
-- Lapangan aktif ditampilkan pada menu pelanggan. Pelanggan dapat memilih tanggal dan slot satu jam dalam jam operasional; slot yang sudah dipesan tidak dapat dipilih. Pemesanan baru masuk dengan status menunggu konfirmasi admin. Foto lapangan opsional dan dibatasi maksimal 1 MB.
+Aplikasi memakai PHP 8.1 atau lebih baru, MySQL 8.0.16 atau lebih baru, serta ekstensi PHP `pdo_mysql` dan `mbstring`. Halaman harus dibuka melalui server PHP; membuka file HTML langsung tidak dapat mengakses API.
 
-Data akun, lapangan, dan transaksi tersimpan di browser menggunakan `localStorage`; sesi login menggunakan `sessionStorage`. Karena aplikasi ini belum memiliki backend/database server, data hanya tersedia di browser/perangkat dan origin yang sama, dapat dimanipulasi dari browser, dan belum aman atau tersinkron untuk penggunaan produksi. Untuk produksi, pindahkan autentikasi, penyimpanan, pemeriksaan jadwal/transaksi, dan role ke backend dengan database serta HTTPS.
+1. Impor [sewa_lapangan.sql](./sewa_lapangan.sql) melalui phpMyAdmin atau terminal:
 
-## Database MySQL
+   ```sh
+   mysql -u root -p < sewa_lapangan.sql
+   ```
 
-File [sewa_lapangan.sql](./sewa_lapangan.sql) menyiapkan database MySQL `sewa_lapangan`, tabel `users`, `fields`, dan `bookings`, foreign key, indeks, serta tiga data contoh lapangan. Gunakan MySQL 8.0.16 atau lebih baru.
+2. Dari folder proyek, atur koneksi database jika nilai bawaan (`127.0.0.1`, database `sewa_lapangan`, user `root`, kata sandi kosong) berbeda, lalu jalankan server:
 
-Impor file melalui menu **Import** di phpMyAdmin, atau dari terminal:
+   ```powershell
+   $env:DB_HOST = "127.0.0.1"
+   $env:DB_NAME = "sewa_lapangan"
+   $env:DB_USER = "root"
+   $env:DB_PASSWORD = "kata-sandi-mysql"
+   php -S 127.0.0.1:8000
+   ```
 
-```sh
-mysql -u root -p < sewa_lapangan.sql
-```
+   Buka `http://127.0.0.1:8000/`.
 
-Setelah impor, pilih database `sewa_lapangan` dan jalankan `SELECT * FROM fields;` untuk melihat data contoh. Bagian bawah file berisi contoh query buat, baca, ubah, dan hapus untuk setiap tabel; query tersebut dikomentari agar tidak mengubah data saat impor. Contoh pemesanan memerlukan akun yang sudah ada pada tabel `users`. Akun admin demo aplikasi belum dimasukkan ke database.
+3. Buat akun administrator satu kali dari terminal lain. Ganti nilainya sendiri; kata sandi minimal 12 karakter dan tidak disimpan di source code:
 
-Skrip ini menyiapkan database dan datanya untuk diuji melalui MySQL/phpMyAdmin, tetapi situs saat ini belum terhubung ke database: halaman web masih membaca dan menyimpan data melalui `localStorage`. Agar perubahan di database tampil di situs, aplikasi perlu backend/API untuk autentikasi, lapangan, dan pemesanan.
+   ```powershell
+   $env:DB_HOST = "127.0.0.1"
+   $env:DB_NAME = "sewa_lapangan"
+   $env:DB_USER = "root"
+   $env:DB_PASSWORD = "kata-sandi-mysql"
+   $env:ADMIN_NAME = "Administrator"
+   $env:ADMIN_EMAIL = "admin@example.com"
+   $env:ADMIN_PASSWORD = "kata-sandi-admin-yang-kuat"
+   php api/create-admin.php
+   ```
+
+   Skrip ini hanya dapat dijalankan melalui PHP CLI. Login dengan email dan kata sandi yang dipakai saat membuat akun tersebut.
+
+## Penyimpanan data
+
+Data akun, lapangan, dan pemesanan dibaca dan ditulis melalui `api/index.php` ke tabel MySQL `users`, `fields`, dan `bookings`. Kata sandi disimpan menggunakan `password_hash`; autentikasi dan role divalidasi di server, sedangkan sesi login menggunakan cookie sesi PHP (bukan penyimpanan browser). Pelanggan dapat melihat lapangan aktif dan memesan slot; admin dapat mengelola lapangan, pelanggan, dan status pemesanan.
+
+Konfigurasi database diambil dari environment variable `DB_HOST`, `DB_NAME`, `DB_USER`, dan `DB_PASSWORD`. Jangan menaruh kredensial database di file yang dipublikasikan. Untuk deployment, gunakan web server PHP dan HTTPS.
