@@ -3,7 +3,7 @@ Tugas Project PPW_2
 
 ## Menjalankan aplikasi
 
-Aplikasi memakai PHP 8.1 atau lebih baru, MySQL 8.0.16 atau lebih baru, serta ekstensi PHP `pdo_mysql` dan `mbstring`. Halaman harus dibuka melalui server PHP; membuka file HTML langsung tidak dapat mengakses API.
+Aplikasi memakai PHP 8.1 atau lebih baru, MySQL 8.0.16 atau lebih baru, serta ekstensi PHP `pdo_mysql` dan `mbstring`. Halaman harus dibuka melalui server PHP; **Live Server VS Code (port 5500) tidak menjalankan PHP** dan tidak dapat mengakses API.
 
 1. Impor [sewa_lapangan.sql](./sewa_lapangan.sql) melalui phpMyAdmin atau terminal:
 
@@ -13,30 +13,30 @@ Aplikasi memakai PHP 8.1 atau lebih baru, MySQL 8.0.16 atau lebih baru, serta ek
 
 2. Dari folder proyek, atur koneksi database jika nilai bawaan (`127.0.0.1`, database `sewa_lapangan`, user `root`, kata sandi kosong) berbeda, lalu jalankan server:
 
+   Jika PHP sudah ada di `PATH`, jalankan:
+
    ```powershell
-   $env:DB_HOST = "127.0.0.1"
-   $env:DB_NAME = "sewa_lapangan"
-   $env:DB_USER = "root"
-   $env:DB_PASSWORD = "kata-sandi-mysql"
    php -S 127.0.0.1:8000
    ```
 
-   Buka `http://127.0.0.1:8000/`.
+   Jika memakai XAMPP dan perintah `php` tidak ditemukan:
+
+   ```powershell
+   & "C:\xampp\php\php.exe" -S 127.0.0.1:8000
+   ```
+
+   Koneksi bawaan memakai MySQL `127.0.0.1`, database `sewa_lapangan`, user `root`, dan kata sandi kosong. Atur environment variable `DB_HOST`, `DB_NAME`, `DB_USER`, dan `DB_PASSWORD` sebelum server dijalankan jika konfigurasi MySQL berbeda. Buka **`http://127.0.0.1:8000/`**, bukan alamat port 5500.
 
 3. Buat akun administrator satu kali dari terminal lain. Ganti nilainya sendiri; kata sandi minimal 12 karakter dan tidak disimpan di source code:
 
    ```powershell
-   $env:DB_HOST = "127.0.0.1"
-   $env:DB_NAME = "sewa_lapangan"
-   $env:DB_USER = "root"
-   $env:DB_PASSWORD = "kata-sandi-mysql"
    $env:ADMIN_NAME = "Administrator"
    $env:ADMIN_EMAIL = "admin@example.com"
    $env:ADMIN_PASSWORD = "kata-sandi-admin-yang-kuat"
    php api/create-admin.php
    ```
 
-   Skrip ini hanya dapat dijalankan melalui PHP CLI. Login dengan email dan kata sandi yang dipakai saat membuat akun tersebut.
+   Jika memakai XAMPP, ganti perintah terakhir dengan `& "C:\xampp\php\php.exe" api/create-admin.php`. Skrip ini hanya dapat dijalankan melalui PHP CLI. Login dengan email dan kata sandi yang dipakai saat membuat akun tersebut.
 
 ## Penyimpanan data
 

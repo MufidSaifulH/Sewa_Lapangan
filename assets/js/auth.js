@@ -1,15 +1,32 @@
 (() => {
   const request = async (action, options = {}) => {
-    const url = new URL("/api/index.php", window.location.origin);
+    const path = window.location.pathname;
+    const nestedPagePath = path.replace(/\/(?:admin|user)\/[^/]+$/, "");
+    const appPath = nestedPagePath === path ? path.replace(/\/[^/]*$/, "") : nestedPagePath;
+    const url = new URL(`${appPath}/api/index.php`, window.location.origin);
     url.searchParams.set("action", action);
     Object.entries(options.query || {}).forEach(([key, value]) => url.searchParams.set(key, value));
-    const response = await fetch(url, {
-      method: options.method || "GET",
-      credentials: "same-origin",
-      headers: options.body === undefined ? {} : { "Content-Type": "application/json" },
-      body: options.body === undefined ? undefined : JSON.stringify(options.body)
-    });
-    const result = await response.json();
+    let response;
+    try {
+      response = await fetch(url, {
+        method: options.method || "GET",
+        credentials: "same-origin",
+        headers: options.body === undefined ? {} : { "Content-Type": "application/json" },
+        body: options.body === undefined ? undefined : JSON.stringify(options.body)
+      });
+    } catch (error) {
+      throw new Error("Backend tidak dapat dihubungi. Jalankan aplikasi melalui server PHP dan pastikan MySQL aktif.");
+    }
+
+    if (!(response.headers.get("content-type") || "").includes("application/json")) {
+      throw new Error("API PHP tidak merespons. Jangan gunakan Live Server (port 5500); jalankan aplikasi melalui server PHP.");
+    }
+    let result;
+    try {
+      result = await response.json();
+    } catch (error) {
+      throw new Error("Respons API tidak valid. Pastikan server PHP dan koneksi database berjalan.");
+    }
     if (!response.ok) throw new Error(result.error || "Permintaan tidak dapat diproses.");
     return result;
   };
