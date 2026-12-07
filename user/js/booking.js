@@ -39,6 +39,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const timeSelect = document.querySelector("#booking-time");
     const form = document.querySelector("#booking-form");
     const message = document.querySelector("#booking-message");
+    const paymentInstructions = document.querySelector("#payment-instructions");
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     dateInput.min = today;
@@ -78,6 +79,39 @@ document.addEventListener("DOMContentLoaded", async () => {
     dateInput.addEventListener("change", updateTimeOptions);
     await updateTimeOptions();
 
+    const showPaymentInstructions = async (booking) => {
+      paymentInstructions.hidden = false;
+      document.querySelector("#payment-total").textContent = new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0
+      }).format(booking.price);
+
+      try {
+        const { settings } = await window.DioFidAuth.request("payment-settings");
+        const qrisOption = document.querySelector("#customer-qris-option");
+        const bankOption = document.querySelector("#customer-bank-option");
+        const qrisImage = document.querySelector("#customer-qris-image");
+        const hasQris = Boolean(settings.qrisImage);
+        const hasBank = Boolean(settings.bankName && settings.accountNumber && settings.accountHolder);
+        qrisOption.hidden = !hasQris;
+        bankOption.hidden = !hasBank;
+        document.querySelector("#payment-unavailable").hidden = hasQris || hasBank;
+        document.querySelector("#payment-load-error").hidden = true;
+
+        if (hasQris) qrisImage.src = settings.qrisImage;
+        if (hasBank) {
+          document.querySelector("#customer-bank-name").textContent = settings.bankName;
+          document.querySelector("#customer-account-number").textContent = settings.accountNumber;
+          document.querySelector("#customer-account-holder").textContent = settings.accountHolder;
+        }
+      } catch (error) {
+        const loadError = document.querySelector("#payment-load-error");
+        loadError.textContent = `Informasi pembayaran tidak dapat dimuat: ${error.message}`;
+        loadError.hidden = false;
+      }
+    };
+
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       message.classList.remove("is-error");
@@ -89,6 +123,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
         message.textContent = `Pemesanan ${field.name} pada ${booking.date}, ${booking.time} berhasil dikirim dan menunggu konfirmasi admin.`;
         form.querySelectorAll("input, select, button").forEach((control) => { control.disabled = true; });
+        await showPaymentInstructions(booking);
       } catch (error) {
         message.textContent = error.message || "Pemesanan tidak dapat disimpan.";
         message.classList.add("is-error");

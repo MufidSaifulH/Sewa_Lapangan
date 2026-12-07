@@ -67,6 +67,19 @@ CREATE TABLE IF NOT EXISTS bookings (
   CONSTRAINT chk_bookings_rate CHECK (hourly_rate_snapshot > 0)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS payment_settings (
+  id TINYINT UNSIGNED NOT NULL,
+  qris_image MEDIUMTEXT NULL,
+  bank_name VARCHAR(80) NOT NULL DEFAULT '',
+  account_number VARCHAR(50) NOT NULL DEFAULT '',
+  account_holder VARCHAR(100) NOT NULL DEFAULT '',
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  CONSTRAINT chk_payment_settings_singleton CHECK (id = 1)
+) ENGINE=InnoDB;
+
+INSERT IGNORE INTO payment_settings (id) VALUES (1);
+
 -- Data awal yang mengikuti lapangan contoh di aplikasi.
 INSERT INTO fields
   (name, sport, surface_type, facilities, hourly_rate, open_time, close_time, description)

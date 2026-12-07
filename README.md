@@ -40,6 +40,8 @@ Aplikasi memakai PHP 8.1 atau lebih baru, MySQL 8.0.16 atau lebih baru, serta ek
 
 ## Penyimpanan data
 
-Data akun, lapangan, dan pemesanan dibaca dan ditulis melalui `api/index.php` ke tabel MySQL `users`, `fields`, dan `bookings`. Kata sandi disimpan menggunakan `password_hash`; autentikasi dan role divalidasi di server, sedangkan sesi login menggunakan cookie sesi PHP (bukan penyimpanan browser). Pelanggan dapat melihat lapangan aktif dan memesan slot; admin dapat mengelola lapangan, pelanggan, dan status pemesanan.
+Data akun, lapangan, pemesanan, dan metode pembayaran dibaca dan ditulis melalui `api/index.php` ke tabel MySQL `users`, `fields`, `bookings`, dan `payment_settings`. Admin dapat mengatur QRIS dan rekening dari menu **Pengaturan**; pelanggan melihat instruksi pembayaran setelah pemesanan berhasil dibuat. Kata sandi disimpan menggunakan `password_hash`; autentikasi dan role divalidasi di server, sedangkan sesi login menggunakan cookie sesi PHP (bukan penyimpanan browser).
+
+Jika database sudah dibuat sebelum tabel `payment_settings` ditambahkan, impor ulang `sewa_lapangan.sql` untuk membuat tabel tersebut. Perintah `CREATE TABLE IF NOT EXISTS` dan `INSERT IGNORE` pada skrip mempertahankan data yang sudah ada.
 
 Konfigurasi database diambil dari environment variable `DB_HOST`, `DB_NAME`, `DB_USER`, dan `DB_PASSWORD`. Jangan menaruh kredensial database di file yang dipublikasikan. Untuk deployment, gunakan web server PHP dan HTTPS.
