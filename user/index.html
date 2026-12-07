@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#c62828">
-  <title>Menu Lapangan | DioFid Arena</title>
+  <meta name="description" content="Temukan lapangan olahraga DioFid Arena, cek jadwal, dan pesan dengan mudah.">
+  <title>DioFid Arena | Pusat Olahraga &amp; Penyewaan Lapangan</title>
   <link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
   <link rel="stylesheet" href="../assets/css/portal.css">
   <script src="../assets/js/auth.js" defer></script>
@@ -17,7 +18,10 @@
       <span>DioFid Arena</span>
     </a>
     <nav class="user-nav" aria-label="Menu pelanggan">
-      <a href="index.html" aria-current="page">Pilih Lapangan</a>
+      <a href="index.html" aria-current="page">Beranda</a>
+      <a href="#lapangan">Lapangan</a>
+      <a href="#tentang">Tentang</a>
+      <a href="#lokasi">Lokasi</a>
       <a href="cara-pesan.html">Cara Pesan</a>
     </nav>
     <div class="header-actions">
@@ -26,15 +30,98 @@
     </div>
   </header>
 
-  <main class="fields-layout">
-    <section class="fields-heading">
-      <p class="eyebrow">Menu pelanggan</p>
-      <h1>Pilih lapangan favorit Anda</h1>
-      <p>Lihat detail lapangan dan pilih jadwal yang tersedia untuk memulai pemesanan.</p>
+  <main class="customer-home">
+    <section class="customer-hero" aria-labelledby="home-title">
+      <div class="customer-hero-content">
+        <p class="home-eyebrow">DIOFID ARENA <span>·</span> RUANG UNTUK BERGERAK</p>
+        <h1 id="home-title">Waktunya bermain, bergerak, dan seru-seruan bersama.</h1>
+        <p>Temukan lapangan yang cocok, pilih jadwal yang tersedia, lalu pesan dengan praktis melalui DioFid Arena.</p>
+        <div class="customer-hero-actions">
+          <a class="home-primary-link" href="#lapangan">Jelajahi lapangan <span aria-hidden="true">→</span></a>
+          <a class="home-secondary-link" href="cara-pesan.html">Lihat cara pemesanan</a>
+        </div>
+        <div class="customer-hero-note">
+          <span>Futsal</span><span>Badminton</span><span>Basket</span>
+          <span class="hero-hours">Buka setiap hari · 08.00–22.00</span>
+        </div>
+      </div>
     </section>
 
-    <section class="fields-grid" id="user-field-list" aria-label="Daftar lapangan"></section>
-    <p class="fields-empty" id="fields-empty" hidden>Belum ada lapangan aktif. Silakan cek kembali nanti.</p>
+    <section class="home-highlights" aria-label="Keunggulan DioFid Arena">
+      <article class="home-highlight">
+        <span class="home-highlight-icon" aria-hidden="true">01</span>
+        <div><h2>Pilih sesuai kebutuhan</h2><p>Lihat lapangan aktif, fasilitas, dan harga sebelum menentukan pilihan.</p></div>
+      </article>
+      <article class="home-highlight">
+        <span class="home-highlight-icon" aria-hidden="true">02</span>
+        <div><h2>Cek jadwal yang tersedia</h2><p>Pilih tanggal dan waktu bermain dari jadwal lapangan yang tersedia.</p></div>
+      </article>
+      <article class="home-highlight">
+        <span class="home-highlight-icon" aria-hidden="true">03</span>
+        <div><h2>Pesan dengan mudah</h2><p>Kirim pemesanan online dan ikuti instruksi pembayaran yang tersedia.</p></div>
+      </article>
+    </section>
+
+    <section class="home-fields" id="lapangan" aria-labelledby="fields-title">
+      <div class="home-section-heading home-fields-heading">
+        <div>
+          <p class="eyebrow">PILIH TEMPAT BERMAIN</p>
+          <h2 id="fields-title">Lapangan tersedia</h2>
+          <p>Jelajahi pilihan lapangan dan temukan jadwal yang sesuai.</p>
+        </div>
+        <span class="home-fields-hours">Setiap hari · 08.00–22.00</span>
+      </div>
+      <section class="fields-grid" id="user-field-list" aria-label="Daftar lapangan"></section>
+      <p class="fields-empty" id="fields-empty" hidden>Belum ada lapangan aktif. Silakan cek kembali nanti.</p>
+    </section>
+
+    <section class="home-venue" id="lokasi" aria-labelledby="venue-title">
+      <div class="home-section-heading">
+        <p class="eyebrow">KUNJUNGI KAMI</p>
+        <h2 id="venue-title">Informasi DioFid Arena</h2>
+        <p>Butuh bantuan atau ingin memastikan detail sebelum bermain? Hubungi kami.</p>
+      </div>
+      <div class="home-venue-grid">
+        <article class="home-venue-card">
+          <span class="venue-label">ALAMAT</span>
+          <h3>Lokasi arena</h3>
+          <address>Jalan Ngawi, Kabupaten Jomokerto, Provinsi Rongawi</address>
+        </article>
+        <article class="home-venue-card">
+          <span class="venue-label">JAM OPERASIONAL</span>
+          <h3>Setiap hari</h3>
+          <p>08.00–22.00 WIB</p>
+        </article>
+        <article class="home-venue-card">
+          <span class="venue-label">HUBUNGI KAMI</span>
+          <h3>WhatsApp DioFid Arena</h3>
+          <a href="https://wa.me/6289981815665" target="_blank" rel="noopener noreferrer">089981815665 <span aria-hidden="true">↗</span></a>
+        </article>
+      </div>
+    </section>
+
+    <section class="home-about" id="tentang" aria-labelledby="about-title">
+      <div class="home-about-copy">
+        <p class="eyebrow">TENTANG KAMI</p>
+        <h2 id="about-title">Olahraga lebih mudah dimulai dari sini.</h2>
+        <p>DioFid Arena adalah layanan penyewaan lapangan olahraga yang membantu Anda menemukan tempat bermain dan mengatur jadwal dalam satu langkah sederhana.</p>
+        <p>Baik untuk latihan rutin maupun bermain bersama teman, pilih lapangan, lihat detailnya, dan kirim pemesanan langsung melalui website.</p>
+      </div>
+      <div class="home-about-card">
+        <span class="home-about-mark" aria-hidden="true">DF</span>
+        <h3>Satu tempat untuk rencana bermain Anda</h3>
+        <p>Informasi lapangan, jadwal, dan panduan pemesanan tersedia sebelum Anda mengirim permintaan.</p>
+        <a href="cara-pesan.html">Pelajari cara pesan <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
   </main>
+
+  <footer class="customer-footer">
+    <div class="customer-footer-inner">
+      <a class="customer-footer-brand" href="index.html">DioFid Arena</a>
+      <p>Tempat untuk bergerak, bermain, dan menghabiskan waktu bersama.</p>
+      <span>© 2026 DioFid Arena</span>
+    </div>
+  </footer>
 </body>
 </html>

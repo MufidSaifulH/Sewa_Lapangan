@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="800" y1="0" x2="800" y2="760" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#101c27"/>
+      <stop offset=".58" stop-color="#142d32"/>
+      <stop offset="1" stop-color="#456442"/>
+    </linearGradient>
+    <linearGradient id="court" x1="800" y1="510" x2="800" y2="900" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#56864d"/>
+      <stop offset="1" stop-color="#193b32"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(0 410 -620 0 800 440)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c9e6a1" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#c9e6a1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shade" x1="800" y1="0" x2="800" y2="900" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#071018" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#071018" stop-opacity=".42"/>
+    </linearGradient>
+    <filter id="blur" x="0" y="0" width="1600" height="900" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="30"/>
+    </filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1600v900H0z"/>
+  <path fill="url(#glow)" d="M0 0h1600v900H0z"/>
+  <g opacity=".2" stroke="#d7e8d0" stroke-width="8">
+    <path d="M-50 118h1700M0 150l380 250M1600 150l-380 250M220 0l280 405M1380 0l-280 405"/>
+    <path d="M90 0v378M1510 0v378M0 300h1600"/>
+  </g>
+  <g filter="url(#blur)" opacity=".8" fill="#ecf7d8">
+    <ellipse cx="282" cy="336" rx="70" ry="15"/>
+    <ellipse cx="1320" cy="336" rx="70" ry="15"/>
+    <ellipse cx="800" cy="296" rx="88" ry="18"/>
+  </g>
+  <g fill="#f3f8e9">
+    <path d="M218 326h128l-18 17H236l-18-17ZM1254 326h128l-18 17h-92l-18-17ZM736 286h128l-18 17h-92l-18-17Z"/>
+  </g>
+  <path fill="#10251f" d="M0 424c121-35 206-24 315-11 110 13 206-17 304-5 105 13 186 5 293-4 124-10 223 18 343 8 119-10 225-27 345-5v151H0V424Z"/>
+  <g fill="#dbe9d1" opacity=".34">
+    <circle cx="66" cy="476" r="6"/><circle cx="111" cy="490" r="7"/><circle cx="156" cy="469" r="6"/>
+    <circle cx="214" cy="488" r="7"/><circle cx="271" cy="465" r="6"/><circle cx="325" cy="488" r="7"/>
+    <circle cx="390" cy="472" r="6"/><circle cx="452" cy="490" r="7"/><circle cx="515" cy="465" r="6"/>
+    <circle cx="584" cy="487" r="7"/><circle cx="650" cy="468" r="6"/><circle cx="719" cy="488" r="7"/>
+    <circle cx="788" cy="467" r="6"/><circle cx="857" cy="489" r="7"/><circle cx="926" cy="466" r="6"/>
+    <circle cx="1000" cy="489" r="7"/><circle cx="1070" cy="465" r="6"/><circle cx="1140" cy="488" r="7"/>
+    <circle cx="1211" cy="468" r="6"/><circle cx="1282" cy="490" r="7"/><circle cx="1350" cy="466" r="6"/>
+    <circle cx="1420" cy="488" r="7"/><circle cx="1490" cy="468" r="6"/><circle cx="1544" cy="488" r="7"/>
+  </g>
+  <path fill="url(#court)" d="M0 552h1600v348H0z"/>
+  <g stroke="#eff5df" stroke-opacity=".58" stroke-width="4">
+    <path d="M0 612h1600M0 868h1600M800 552v348"/>
+    <path d="M174 552 64 900M1426 552l110 348"/>
+    <ellipse cx="800" cy="730" rx="178" ry="96"/>
+    <path d="M0 611h222v257H0M1600 611h-222v257h222"/>
+    <path d="M0 667h82v143H0M1600 667h-82v143h82"/>
+  </g>
+  <circle cx="800" cy="730" r="8" fill="#f1f5df"/>
+  <path fill="url(#shade)" d="M0 0h1600v900H0z"/>
+</svg>
