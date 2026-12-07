@@ -6,7 +6,7 @@ Portal demo penyewaan lapangan dengan pintu masuk login/daftar dan dashboard ter
 
 - `index.html` — Satu-satunya halaman masuk dan daftar.
 - `admin/` — Dashboard admin, pengelolaan lapangan, pemesanan, pelanggan, dan laporan.
-- `user/` — Daftar lapangan, detail/pemesanan, panduan, riwayat transaksi, dan bukti reservasi pelanggan.
+- `user/` — Daftar lapangan, detail/pemesanan, panduan, riwayat transaksi, bukti reservasi, dan pengelolaan profil pelanggan.
 - `assets/` — Skrip dan gaya bersama.
 
 Jalankan melalui server lokal (misalnya Live Server di VS Code) agar fitur Web Crypto untuk kata sandi tersedia. Akun daftar baru masuk sebagai pelanggan. Akun demo admin: `admin@diofidarena.com` / `Admin123!`.
