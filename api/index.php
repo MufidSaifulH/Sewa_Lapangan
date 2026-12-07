@@ -159,6 +159,72 @@ try {
         respond(['success' => true]);
     }
 
+    if ($action === 'payment-settings' && $method === 'GET') {
+        $statement = $pdo->query(
+            'SELECT qris_image, bank_name, account_number, account_holder FROM payment_settings WHERE id = 1'
+        );
+        $settings = $statement->fetch();
+        if (!$settings) {
+            respond(['error' => 'Pengaturan pembayaran belum tersedia. Impor ulang sewa_lapangan.sql.'], 500);
+        }
+        respond(['settings' => [
+            'qrisImage' => $settings['qris_image'] ?? '',
+            'bankName' => $settings['bank_name'],
+            'accountNumber' => $settings['account_number'],
+            'accountHolder' => $settings['account_holder'],
+        ]]);
+    }
+
+    if ($action === 'payment-settings' && $method === 'POST') {
+        require_role('admin');
+        $qrisImage = $data['qrisImage'] ?? '';
+        $removeQris = $data['removeQris'] ?? false;
+        $bankName = trim((string) ($data['bankName'] ?? ''));
+        $accountNumber = trim((string) ($data['accountNumber'] ?? ''));
+        $accountHolder = trim((string) ($data['accountHolder'] ?? ''));
+
+        if (!is_string($qrisImage) || !is_bool($removeQris)
+            || mb_strlen($bankName) > 80
+            || mb_strlen($accountNumber) > 50
+            || mb_strlen($accountHolder) > 100) {
+            respond(['error' => 'Data pembayaran tidak valid. Periksa kembali isian.'], 422);
+        }
+        $hasBankDetails = $bankName !== '' || $accountNumber !== '' || $accountHolder !== '';
+        if ($hasBankDetails && ($bankName === '' || $accountNumber === '' || $accountHolder === '')) {
+            respond(['error' => 'Isi nama bank, nomor rekening, dan nama pemilik secara lengkap.'], 422);
+        }
+        if ($qrisImage !== '') {
+            if (!preg_match('/^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+\/=]+)$/', $qrisImage, $matches)) {
+                respond(['error' => 'File QRIS harus berupa gambar JPEG, PNG, atau WebP.'], 422);
+            }
+            $decodedImage = base64_decode($matches[1], true);
+            if ($decodedImage === false || strlen($decodedImage) > 2 * 1024 * 1024) {
+                respond(['error' => 'Ukuran gambar QRIS maksimal 2 MB.'], 422);
+            }
+        }
+
+        $statement = $pdo->prepare(
+            'SELECT qris_image FROM payment_settings WHERE id = 1'
+        );
+        $statement->execute();
+        $savedSettings = $statement->fetch();
+        if (!$savedSettings) {
+            respond(['error' => 'Tabel pengaturan pembayaran belum tersedia. Impor ulang sewa_lapangan.sql.'], 500);
+        }
+
+        $savedQris = $removeQris ? null : ($qrisImage !== '' ? $qrisImage : $savedSettings['qris_image']);
+        $statement = $pdo->prepare(
+            'UPDATE payment_settings SET qris_image = ?, bank_name = ?, account_number = ?, account_holder = ? WHERE id = 1'
+        );
+        $statement->execute([
+            $savedQris,
+            $bankName,
+            $accountNumber,
+            $accountHolder,
+        ]);
+        respond(['success' => true]);
+    }
+
     if ($action === 'slots' && $method === 'GET') {
         $fieldId = $_GET['fieldId'] ?? '';
         $date = $_GET['date'] ?? '';
@@ -341,6 +407,9 @@ try {
         $pdo->rollBack();
     }
     error_log($error->getMessage());
+    if ($error->getCode() === '42S02') {
+        respond(['error' => 'Tabel database belum lengkap. Impor ulang sewa_lapangan.sql untuk menambahkan tabel pengaturan pembayaran.'], 500);
+    }
     if ($error->getCode() === '23000') {
         respond(['error' => 'Data tersebut sudah digunakan atau masih memiliki riwayat pemesanan.'], 409);
     }

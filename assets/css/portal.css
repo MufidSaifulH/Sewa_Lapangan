@@ -613,202 +613,93 @@ img.brand-mark {
   line-height: 1.6;
 }
 
-.booking-summary {
-  border: 1px solid #f0dada;
-  border-radius: 9px;
-  background: #fffafa;
-  margin-top: 5px;
-  padding: 13px;
+.payment-settings-full {
+  grid-column: 1 / -1;
 }
 
-.booking-summary h3 {
-  margin: 0 0 10px;
-  font-size: 13px;
-}
-
-.booking-summary dl,
-.payment-summary-list,
-.payment-instructions dl {
-  display: grid;
-  gap: 9px;
-  margin: 0;
-}
-
-.booking-summary dl > div,
-.payment-summary-list > div,
-.payment-instructions dl > div {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.booking-summary dt,
-.payment-summary-list dt,
-.payment-instructions dt {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.booking-summary dd,
-.payment-summary-list dd,
-.payment-instructions dd {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  text-align: right;
-}
-
-.booking-summary .booking-summary-total,
-.payment-summary-list .payment-total {
-  border-top: 1px solid var(--line);
-  margin-top: 3px;
-  padding-top: 11px;
-}
-
-.booking-summary-total dd,
-.payment-total dd {
-  color: var(--red);
-  font-size: 15px;
-}
-
-.payment-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  align-items: start;
-  gap: 20px;
-  margin-top: 20px;
-}
-
-.payment-layout[hidden] {
-  display: none;
-}
-
-.payment-panel {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: white;
-  padding: 22px;
-}
-
-.payment-panel h1,
-.payment-panel h2 {
-  margin: 0 0 16px;
-  font-size: 21px;
-}
-
-.payment-methods {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  border: 0;
-  margin: 0;
-  padding: 0;
-}
-
-.payment-methods legend {
-  margin-bottom: 9px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.payment-method {
-  display: flex;
-  min-height: 43px;
-  align-items: center;
-  gap: 8px;
+.payment-qris-preview img {
+  display: block;
+  width: min(220px, 100%);
+  margin-top: 8px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 0 12px;
-  font-size: 13px;
-  cursor: pointer;
+  background: white;
+  padding: 8px;
 }
 
-.payment-method input {
+.field-form .payment-remove-qris {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  grid-template-columns: auto 1fr;
+  gap: 9px;
+}
+
+.field-form .payment-remove-qris input {
+  width: 16px;
+  min-height: 16px;
+  margin: 0;
   accent-color: var(--red);
 }
 
 .payment-instructions {
-  min-height: 90px;
-  border-top: 1px solid var(--line);
-  margin-top: 16px;
-  padding-top: 16px;
-}
-
-.payment-instructions h3 {
-  margin: 0 0 13px;
-  font-size: 14px;
-}
-
-.payment-qris-image {
-  display: block;
-  width: min(100%, 260px);
-  max-height: 320px;
-  object-fit: contain;
-  margin: 0 auto;
-}
-
-.payment-submit {
-  width: 100%;
-  min-height: 43px;
-  margin-top: 16px;
-  font-size: 13px;
-}
-
-.payment-settings-panel {
-  margin-bottom: 22px;
-}
-
-.payment-settings-form {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 0;
-  padding: 0;
-}
-
-.payment-settings-group {
-  display: grid;
-  align-content: start;
-  gap: 14px;
-  min-width: 0;
+  margin-top: 20px;
   border: 1px solid var(--line);
-  border-radius: 9px;
-  margin: 0;
-  padding: 15px;
+  border-radius: 10px;
+  background: #fafafa;
+  padding: 16px;
 }
 
-.payment-settings-group legend {
-  padding: 0 5px;
+.payment-instructions h3,
+.payment-option h4 {
+  margin: 0 0 8px;
+}
+
+.payment-instructions > p,
+.payment-unavailable,
+.payment-load-error {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.payment-total strong {
+  color: var(--red);
+}
+
+.payment-option {
+  margin-top: 16px;
+}
+
+.payment-option img {
+  display: block;
+  width: min(240px, 100%);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  padding: 8px;
+}
+
+.payment-account {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.payment-account dt {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.payment-account dd {
+  margin: 2px 0 0;
   font-size: 13px;
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
-.payment-settings-group label {
-  display: grid;
-  gap: 7px;
-}
-
-.settings-qris-preview {
-  width: min(100%, 220px);
-  max-height: 250px;
-  object-fit: contain;
-}
-
-.payment-settings-group .settings-remove-qris {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 400;
-}
-
-.settings-remove-qris input {
-  width: auto;
-  min-height: 0;
-  accent-color: var(--red);
-}
-
-.payment-settings-form .field-form-actions,
-.payment-settings-form .field-form-message {
-  grid-column: 1 / -1;
+.payment-load-error {
+  color: var(--red);
 }
 
 .portal-back-link {

@@ -75,8 +75,26 @@
           <button class="book-button" type="submit">Lanjut ke pembayaran</button>
           <p class="booking-form-message" id="booking-message" role="status" aria-live="polite"></p>
         </form>
-        <p class="booking-help">Pilih jam mulai dan selesai per 1 jam. Jadwal tersedia setiap jam selama 24 jam; jam yang sudah dipesan tidak dapat dipilih. Total biaya dihitung otomatis berdasarkan durasi.</p>
-        <p class="booking-form-message is-error" id="payment-readiness" role="status" hidden></p>
+        <p class="booking-help">Pemesanan akan berstatus menunggu konfirmasi admin.</p>
+        <section class="payment-instructions" id="payment-instructions" aria-labelledby="payment-title" hidden>
+          <h3 id="payment-title">Informasi Pembayaran</h3>
+          <p>Silakan lakukan pembayaran sesuai instruksi berikut. Konfirmasi pembayaran tetap dilakukan oleh admin.</p>
+          <p class="payment-total">Total pembayaran: <strong id="payment-total"></strong></p>
+          <div class="payment-option" id="customer-qris-option" hidden>
+            <h4>QRIS</h4>
+            <img id="customer-qris-image" alt="Kode QRIS pembayaran">
+          </div>
+          <div class="payment-option" id="customer-bank-option" hidden>
+            <h4>Transfer bank</h4>
+            <dl class="payment-account">
+              <div><dt>Bank</dt><dd id="customer-bank-name"></dd></div>
+              <div><dt>Nomor rekening</dt><dd id="customer-account-number"></dd></div>
+              <div><dt>Nama pemilik</dt><dd id="customer-account-holder"></dd></div>
+            </dl>
+          </div>
+          <p class="payment-unavailable" id="payment-unavailable" hidden>Admin belum mengatur metode pembayaran. Silakan hubungi admin untuk mendapatkan instruksi pembayaran.</p>
+          <p class="payment-load-error" id="payment-load-error" role="status" hidden></p>
+        </section>
       </section>
     </div>
   </main>

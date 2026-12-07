@@ -30,6 +30,12 @@
       href: "reports.html",
       icon: '<path d="M4 19V5M4 19h17"></path><path d="m7 15 4-4 3 2 6-7"></path>'
     },
+    {
+      id: "settings",
+      label: "Pengaturan",
+      href: "settings.html",
+      icon: '<circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.6 2.77-.08-.02a1.7 1.7 0 0 0-1.82.3l-.07.05h-3.2l-.04-.08a1.7 1.7 0 0 0-1.52-1.02h-.1l-2.77-1.6.02-.08a1.7 1.7 0 0 0-.3-1.82l-.05-.07v-3.2l.08-.04a1.7 1.7 0 0 0 1.02-1.52v-.1l1.6-2.77.08.02a1.7 1.7 0 0 0 1.82-.3l.07-.05h3.2l.04.08a1.7 1.7 0 0 0 1.52 1.02h.1l2.77 1.6-.02.08a1.7 1.7 0 0 0 .3 1.82l.05.07v3.2z"></path>'
+    },
   ];
 
   const sidebar = document.querySelector("[data-admin-sidebar]");
