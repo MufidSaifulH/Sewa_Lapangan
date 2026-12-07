@@ -5,9 +5,9 @@
     return `${new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date(year, month - 1, day))}, ${time}`;
   };
 
-  document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("DOMContentLoaded", async () => {
     try {
-      const bookings = window.DioFidBookingStore.loadBookings();
+      const bookings = await window.DioFidBookingStore.loadBookings();
       const now = new Date();
       const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
       const month = today.slice(0, 7);

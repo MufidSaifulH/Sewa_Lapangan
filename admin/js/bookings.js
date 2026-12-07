@@ -5,11 +5,11 @@
     return `${new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" }).format(new Date(year, month - 1, day))}, ${time}`;
   };
 
-  const render = () => {
+  const render = async () => {
     const body = document.getElementById("booking-list");
     const message = document.getElementById("booking-message");
     body.replaceChildren();
-    const bookings = window.DioFidBookingStore.loadBookings()
+    const bookings = (await window.DioFidBookingStore.loadBookings())
       .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
     if (bookings.length === 0) {
       message.textContent = "Belum ada pemesanan. Pemesanan dari pelanggan akan tampil di sini.";
@@ -48,10 +48,10 @@
         const option = new Option(label, value, false, booking.status === value);
         select.add(option);
       });
-      select.addEventListener("change", () => {
+      select.addEventListener("change", async () => {
         try {
-          window.DioFidBookingStore.updateStatus(booking.id, select.value);
-          render();
+          await window.DioFidBookingStore.updateStatus(booking.id, select.value);
+          await render();
         } catch (error) {
           select.value = booking.status;
           message.textContent = error.message || "Status pemesanan tidak dapat diperbarui.";
@@ -64,10 +64,8 @@
   };
 
   document.addEventListener("DOMContentLoaded", () => {
-    try {
-      render();
-    } catch (error) {
+    render().catch((error) => {
       document.getElementById("booking-message").textContent = error.message || "Data pemesanan tidak dapat dimuat.";
-    }
+    });
   });
 })();

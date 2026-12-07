@@ -1,50 +1,39 @@
 (() => {
-  const USERS_KEY = "diofid-arena-users";
-  const SESSION_KEY = "diofid-arena-session";
-  const ADMIN_EMAIL = "admin@diofidarena.com";
-  const ADMIN_PASSWORD = "Admin123!";
-
-  const getUsers = () => {
-    const stored = localStorage.getItem(USERS_KEY);
-    if (!stored) return [];
-
-    const users = JSON.parse(stored);
-    if (!Array.isArray(users)) throw new Error("Data akun tidak valid.");
-    return users;
-  };
-
-  const getSession = () => {
-    const stored = sessionStorage.getItem(SESSION_KEY);
-    if (!stored) return null;
-
+  const request = async (action, options = {}) => {
+    const path = window.location.pathname;
+    const nestedPagePath = path.replace(/\/(?:admin|user)\/[^/]+$/, "");
+    const appPath = nestedPagePath === path ? path.replace(/\/[^/]*$/, "") : nestedPagePath;
+    const url = new URL(`${appPath}/api/index.php`, window.location.origin);
+    url.searchParams.set("action", action);
+    Object.entries(options.query || {}).forEach(([key, value]) => url.searchParams.set(key, value));
+    let response;
     try {
-      const session = JSON.parse(stored);
-      if (session && ["admin", "user"].includes(session.role)) return session;
+      response = await fetch(url, {
+        method: options.method || "GET",
+        credentials: "same-origin",
+        headers: options.body === undefined ? {} : { "Content-Type": "application/json" },
+        body: options.body === undefined ? undefined : JSON.stringify(options.body)
+      });
     } catch (error) {
-      sessionStorage.removeItem(SESSION_KEY);
-      return null;
+      throw new Error("Backend tidak dapat dihubungi. Jalankan aplikasi melalui server PHP dan pastikan MySQL aktif.");
     }
 
-    sessionStorage.removeItem(SESSION_KEY);
-    return null;
-  };
-
-  const setSession = (user) => {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify({
-      name: user.name,
-      email: user.email,
-      role: user.role
-    }));
-  };
-
-  const hashPassword = async (password) => {
-    if (!window.crypto || !window.crypto.subtle) {
-      throw new Error("Browser tidak mendukung penyimpanan kata sandi yang aman. Buka melalui localhost atau HTTPS.");
+    if (!(response.headers.get("content-type") || "").includes("application/json")) {
+      throw new Error("API PHP tidak merespons. Jangan gunakan Live Server (port 5500); jalankan aplikasi melalui server PHP.");
     }
+    let result;
+    try {
+      result = await response.json();
+    } catch (error) {
+      throw new Error("Respons API tidak valid. Pastikan server PHP dan koneksi database berjalan.");
+    }
+    if (!response.ok) throw new Error(result.error || "Permintaan tidak dapat diproses.");
+    return result;
+  };
 
-    const bytes = new TextEncoder().encode(password);
-    const digest = await window.crypto.subtle.digest("SHA-256", bytes);
-    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  window.DioFidAuth = {
+    request,
+    getSession: async () => (await request("session")).user
   };
 
   const goToRolePage = (role) => {
@@ -77,23 +66,11 @@
     event.preventDefault();
     const form = event.currentTarget;
     const email = form.elements.email.value.trim().toLowerCase();
-    const password = form.elements.password.value;
-
     try {
-      let user;
-      if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
-        user = { name: "Admin DioFid Arena", email: ADMIN_EMAIL, role: "admin" };
-      } else {
-        const passwordHash = await hashPassword(password);
-        user = getUsers().find((account) => account.email === email && account.passwordHash === passwordHash);
-      }
-
-      if (!user) {
-        showMessage("Email atau kata sandi tidak sesuai.", false);
-        return;
-      }
-
-      setSession(user);
+      const { user } = await request("login", {
+        method: "POST",
+        body: { email, password: form.elements.password.value }
+      });
       goToRolePage(user.role);
     } catch (error) {
       showMessage(error.message || "Tidak dapat memproses login. Coba lagi.", false);
@@ -115,64 +92,60 @@
       showMessage("Kata sandi harus terdiri dari minimal 8 karakter.", false);
       return;
     }
-
     try {
-      const users = getUsers();
-      if (email === ADMIN_EMAIL || users.some((account) => account.email === email)) {
-        showMessage("Email tersebut sudah terdaftar.", false);
-        return;
-      }
-
-      users.push({
-        name,
-        email,
-        passwordHash: await hashPassword(password),
-        role: "user"
-      });
-      localStorage.setItem(USERS_KEY, JSON.stringify(users));
-      setSession({ name, email, role: "user" });
+      await request("register", { method: "POST", body: { name, email, password } });
       goToRolePage("user");
     } catch (error) {
       showMessage(error.message || "Akun tidak dapat dibuat. Coba lagi.", false);
     }
   };
 
-  const requireRole = (role) => {
-    const session = getSession();
-    if (!session || session.role !== role) {
-      window.location.replace("../index.html");
-      return;
-    }
+  const requireRole = async (role) => {
+    try {
+      const session = await window.DioFidAuth.getSession();
+      if (!session || session.role !== role) {
+        window.location.replace("../index.html");
+        return;
+      }
 
-    document.documentElement.classList.add("authorized");
-    document.querySelectorAll("[data-session-name]").forEach((element) => {
-      element.textContent = session.name;
-    });
+      document.documentElement.classList.add("authorized");
+      document.querySelectorAll("[data-session-name]").forEach((element) => {
+        element.textContent = session.name;
+      });
+    } catch (error) {
+      window.location.replace("../index.html");
+    }
   };
 
-  const logout = () => {
-    sessionStorage.removeItem(SESSION_KEY);
-    window.location.replace("../index.html");
+  const logout = async () => {
+    try {
+      await request("logout", { method: "POST" });
+      window.location.replace("../index.html");
+    } catch (error) {
+      const output = document.getElementById("booking-message");
+      if (output) output.textContent = error.message || "Tidak dapat keluar dari akun.";
+    }
   };
 
   document.addEventListener("DOMContentLoaded", () => {
     const page = document.body.dataset.page;
     if (page === "auth") {
-      const session = getSession();
-      if (session) {
-        goToRolePage(session.role);
-        return;
-      }
-
       document.documentElement.classList.add("authorized");
       document.querySelectorAll("[data-mode]").forEach((button) => {
         button.addEventListener("click", () => switchMode(button.dataset.mode));
       });
       document.getElementById("login-form").addEventListener("submit", handleLogin);
       document.getElementById("register-form").addEventListener("submit", handleRegistration);
-      if (new URLSearchParams(window.location.search).get("mode") === "register") {
-        switchMode("register");
-      }
+      request("session").then(({ user }) => {
+        if (user) {
+          goToRolePage(user.role);
+          return;
+        }
+
+        if (new URLSearchParams(window.location.search).get("mode") === "register") {
+          switchMode("register");
+        }
+      }).catch((error) => showMessage(error.message || "Layanan akun tidak tersedia.", false));
       return;
     }
 
@@ -185,7 +158,7 @@
     document.querySelectorAll("[data-book-field]").forEach((button) => {
       button.addEventListener("click", () => {
         const output = document.getElementById("booking-message");
-        output.textContent = `${button.dataset.bookField} dipilih. Fitur pemesanan akan tersedia setelah sistem booking terhubung.`;
+        if (output) output.textContent = `${button.dataset.bookField} dipilih.`;
       });
     });
   });
