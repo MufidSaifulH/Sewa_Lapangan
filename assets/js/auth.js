@@ -1,40 +1,173 @@
 (() => {
-  const request = async (action, options = {}) => {
-    const path = window.location.pathname;
-    const nestedPagePath = path.replace(/\/(?:admin|user)\/[^/]+$/, "");
-    const appPath = nestedPagePath === path ? path.replace(/\/[^/]*$/, "") : nestedPagePath;
-    const url = new URL(`${appPath}/api/index.php`, window.location.origin);
-    url.searchParams.set("action", action);
-    Object.entries(options.query || {}).forEach(([key, value]) => url.searchParams.set(key, value));
-    let response;
+  const USERS_KEY = "diofid-arena-users";
+  const SESSION_KEY = "diofid-arena-session";
+  const BOOKINGS_KEY = "diofid-arena-bookings";
+  const ADMIN_EMAIL = "admin@diofidarena.com";
+  const ADMIN_PASSWORD = "Admin123!";
+
+  const getUsers = () => {
+    const stored = localStorage.getItem(USERS_KEY);
+    if (!stored) return [];
+
+    const users = JSON.parse(stored);
+    if (!Array.isArray(users)) throw new Error("Data akun tidak valid.");
+    return users;
+  };
+
+  const getSession = () => {
+    const stored = sessionStorage.getItem(SESSION_KEY);
+    if (!stored) return null;
+
     try {
-      response = await fetch(url, {
-        method: options.method || "GET",
-        credentials: "same-origin",
-        headers: options.body === undefined ? {} : { "Content-Type": "application/json" },
-        body: options.body === undefined ? undefined : JSON.stringify(options.body)
+      const session = JSON.parse(stored);
+      if (session && ["admin", "user"].includes(session.role)) return session;
+    } catch (error) {
+      sessionStorage.removeItem(SESSION_KEY);
+      return null;
+    }
+
+    sessionStorage.removeItem(SESSION_KEY);
+    return null;
+  };
+
+  const setSession = (user) => {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+      name: user.name,
+      email: user.email,
+      role: user.role
+    }));
+  };
+
+  const hashPassword = async (password) => {
+    if (!window.crypto || !window.crypto.subtle) {
+      throw new Error("Browser tidak mendukung penyimpanan kata sandi yang aman. Buka melalui localhost atau HTTPS.");
+    }
+
+    const bytes = new TextEncoder().encode(password);
+    const digest = await window.crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  };
+
+  const getCurrentCustomer = () => {
+    const session = getSession();
+    if (!session || session.role !== "user" || typeof session.email !== "string") {
+      throw new Error("Sesi pelanggan tidak valid. Silakan masuk kembali.");
+    }
+
+    const email = session.email.trim().toLowerCase();
+    const account = getUsers().find((user) =>
+      user &&
+      user.role === "user" &&
+      typeof user.email === "string" &&
+      user.email.toLowerCase() === email
+    );
+    if (!account) throw new Error("Data profil tidak ditemukan. Silakan masuk kembali.");
+    return { session, account };
+  };
+
+  const loadCustomerProfile = () => {
+    const { account } = getCurrentCustomer();
+    return {
+      name: account.name,
+      email: account.email,
+      phone: typeof account.phone === "string" ? account.phone : ""
+    };
+  };
+
+  const updateCustomerProfile = async (profile) => {
+    if (!profile || typeof profile !== "object") {
+      throw new Error("Data profil tidak valid.");
+    }
+
+    const { session } = getCurrentCustomer();
+    const name = typeof profile.name === "string" ? profile.name.trim() : "";
+    const email = typeof profile.email === "string" ? profile.email.trim().toLowerCase() : "";
+    const phone = typeof profile.phone === "string" ? profile.phone.trim() : "";
+    const currentPassword = typeof profile.currentPassword === "string" ? profile.currentPassword : "";
+    const newPassword = typeof profile.newPassword === "string" ? profile.newPassword : "";
+
+    if (name.length < 2 || name.length > 60) {
+      throw new Error("Nama harus terdiri dari 2 sampai 60 karakter.");
+    }
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new Error("Masukkan alamat email yang valid.");
+    }
+    const phoneDigits = phone.replace(/\D/g, "");
+    if (phone.length > 24 ||
+      (phone && (!/^[0-9+()\-\s]+$/.test(phone) || phoneDigits.length < 8 || phoneDigits.length > 15))) {
+      throw new Error("Masukkan nomor telepon yang valid (8–15 digit).");
+    }
+    if (!newPassword && currentPassword) {
+      throw new Error("Isi kata sandi baru untuk mengubah kata sandi.");
+    }
+    if (newPassword && newPassword.length < 8) {
+      throw new Error("Kata sandi baru harus terdiri dari minimal 8 karakter.");
+    }
+    if (newPassword && !currentPassword) {
+      throw new Error("Masukkan kata sandi saat ini untuk mengubah kata sandi.");
+    }
+
+    const users = getUsers();
+    const sessionEmail = session.email.trim().toLowerCase();
+    const accountIndex = users.findIndex((user) =>
+      user &&
+      user.role === "user" &&
+      typeof user.email === "string" &&
+      user.email.toLowerCase() === sessionEmail
+    );
+    if (accountIndex < 0) throw new Error("Data profil tidak ditemukan. Silakan masuk kembali.");
+    if (email === ADMIN_EMAIL || users.some((user, index) =>
+      index !== accountIndex &&
+      user &&
+      typeof user.email === "string" &&
+      user.email.toLowerCase() === email
+    )) {
+      throw new Error("Email tersebut sudah digunakan.");
+    }
+
+    const account = users[accountIndex];
+    if (newPassword) {
+      const currentPasswordHash = await hashPassword(currentPassword);
+      if (currentPasswordHash !== account.passwordHash) {
+        throw new Error("Kata sandi saat ini tidak sesuai.");
+      }
+    }
+
+    const updatedAccount = { ...account, name, email, phone };
+    if (newPassword) updatedAccount.passwordHash = await hashPassword(newPassword);
+    users[accountIndex] = updatedAccount;
+
+    const previousUsers = localStorage.getItem(USERS_KEY);
+    const previousBookings = localStorage.getItem(BOOKINGS_KEY);
+    const previousSession = sessionStorage.getItem(SESSION_KEY);
+    try {
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+      window.DioFidBookingStore.updateCustomerIdentity(session.email, name, email);
+      setSession(updatedAccount);
+    } catch (error) {
+      const restoreErrors = [];
+      [
+        [localStorage, USERS_KEY, previousUsers],
+        [localStorage, BOOKINGS_KEY, previousBookings],
+        [sessionStorage, SESSION_KEY, previousSession]
+      ].forEach(([storage, key, value]) => {
+        try {
+          if (value === null) storage.removeItem(key);
+          else storage.setItem(key, value);
+        } catch (restoreError) {
+          restoreErrors.push(restoreError.message);
+        }
       });
-    } catch (error) {
-      throw new Error("Backend tidak dapat dihubungi. Jalankan aplikasi melalui server PHP dan pastikan MySQL aktif.");
+      if (restoreErrors.length) {
+        throw new Error("Profil gagal disimpan dan pemulihan data otomatis tidak berhasil. Muat ulang halaman dan periksa kembali akun Anda.");
+      }
+      throw error;
     }
 
-    if (!(response.headers.get("content-type") || "").includes("application/json")) {
-      throw new Error("API PHP tidak merespons. Jangan gunakan Live Server (port 5500); jalankan aplikasi melalui server PHP.");
-    }
-    let result;
-    try {
-      result = await response.json();
-    } catch (error) {
-      throw new Error("Respons API tidak valid. Pastikan server PHP dan koneksi database berjalan.");
-    }
-    if (!response.ok) throw new Error(result.error || "Permintaan tidak dapat diproses.");
-    return result;
+    return { name, email, phone };
   };
 
-  window.DioFidAuth = {
-    request,
-    getSession: async () => (await request("session")).user
-  };
+  window.DioFidAuth = { loadCustomerProfile, updateCustomerProfile };
 
   const goToRolePage = (role) => {
     window.location.replace(role === "admin" ? "admin/index.html" : "user/index.html");
@@ -92,8 +225,23 @@
       showMessage("Kata sandi harus terdiri dari minimal 8 karakter.", false);
       return;
     }
+
     try {
-      await request("register", { method: "POST", body: { name, email, password } });
+      const users = getUsers();
+      if (email === ADMIN_EMAIL || users.some((account) => account.email === email)) {
+        showMessage("Email tersebut sudah terdaftar.", false);
+        return;
+      }
+
+      users.push({
+        name,
+        email,
+        phone: "",
+        passwordHash: await hashPassword(password),
+        role: "user"
+      });
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+      setSession({ name, email, role: "user" });
       goToRolePage("user");
     } catch (error) {
       showMessage(error.message || "Akun tidak dapat dibuat. Coba lagi.", false);

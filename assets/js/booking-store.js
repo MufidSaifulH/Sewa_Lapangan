@@ -159,5 +159,30 @@
     localStorage.setItem(BOOKINGS_KEY, JSON.stringify(bookings));
   };
 
-  window.DioFidBookingStore = { loadBookings, getSlots, createBooking, updateStatus, setPaymentMethod };
+  const updateCustomerIdentity = (currentEmail, name, email) => {
+    if (typeof currentEmail !== "string" || typeof name !== "string" || typeof email !== "string") {
+      throw new Error("Data profil pemesan tidak valid.");
+    }
+
+    const bookings = loadBookings();
+    const normalizedEmail = currentEmail.toLowerCase();
+    let updated = false;
+    bookings.forEach((booking) => {
+      if (booking.customerEmail.toLowerCase() === normalizedEmail) {
+        booking.customerName = name;
+        booking.customerEmail = email;
+        updated = true;
+      }
+    });
+    if (updated) localStorage.setItem(BOOKINGS_KEY, JSON.stringify(bookings));
+  };
+
+  window.DioFidBookingStore = {
+    loadBookings,
+    getSlots,
+    createBooking,
+    updateStatus,
+    setPaymentMethod,
+    updateCustomerIdentity
+  };
 })();
