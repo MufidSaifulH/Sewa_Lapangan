@@ -83,7 +83,12 @@ document.addEventListener("DOMContentLoaded", () => {
           : "Belum dipilih");
       addDetail(details, "Total biaya", formatPrice(booking.price), true);
 
-      card.append(heading, details);
+      const proofLink = document.createElement("a");
+      proofLink.className = "book-button guide-link transaction-proof-link";
+      proofLink.href = `bukti-reservasi.html?bookingId=${encodeURIComponent(booking.id)}`;
+      proofLink.textContent = "Lihat bukti reservasi";
+
+      card.append(heading, details, proofLink);
       list.append(card);
     });
   } catch (error) {

@@ -951,6 +951,14 @@ img.brand-mark {
   font-size: 15px;
 }
 
+.transaction-proof-link {
+  margin-top: 16px;
+}
+
+.reservation-proof-link[hidden] {
+  display: none;
+}
+
 .transaction-empty {
   text-align: center;
   padding: 32px 20px;
@@ -964,6 +972,120 @@ img.brand-mark {
 
 .transaction-empty[hidden] {
   display: none;
+}
+
+.reservation-proof {
+  max-width: 650px;
+  margin: 20px auto;
+}
+
+.reservation-proof[hidden] {
+  display: none;
+}
+
+.reservation-proof-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  padding: clamp(22px, 5vw, 36px);
+}
+
+.reservation-proof-card h1 {
+  margin: 0 0 8px;
+  font-size: clamp(25px, 4vw, 32px);
+  letter-spacing: -0.8px;
+}
+
+.reservation-proof-intro,
+.reservation-proof-note {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.reservation-proof-intro {
+  margin: 0 0 22px;
+}
+
+.reservation-code-block {
+  display: grid;
+  gap: 8px;
+  border: 1px dashed #e2baba;
+  border-radius: 9px;
+  background: #fffafa;
+  margin-bottom: 20px;
+  padding: 16px;
+}
+
+.reservation-code-block span {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.reservation-code-block strong {
+  color: var(--red);
+  font-size: clamp(18px, 5vw, 24px);
+  letter-spacing: 1px;
+  overflow-wrap: anywhere;
+}
+
+.reservation-proof-details {
+  gap: 13px;
+}
+
+.reservation-proof-note {
+  border-top: 1px solid var(--line);
+  margin: 20px 0 0;
+  padding-top: 14px;
+}
+
+.reservation-proof-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.reservation-proof-actions .book-button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+}
+
+@media print {
+  @page {
+    margin: 18mm;
+  }
+
+  body {
+    min-width: 0;
+    background: white;
+  }
+
+  .fields-header,
+  .portal-back-link,
+  .reservation-proof-actions {
+    display: none !important;
+  }
+
+  .fields-layout {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  .reservation-proof {
+    max-width: none;
+    margin: 0;
+  }
+
+  .reservation-proof-card {
+    border: 0;
+    padding: 0;
+  }
 }
 
 .guide-steps {
