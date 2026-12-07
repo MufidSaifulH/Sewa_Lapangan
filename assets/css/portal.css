@@ -842,6 +842,130 @@ img.brand-mark {
   padding: clamp(22px, 5vw, 40px);
 }
 
+.transaction-history {
+  max-width: 820px;
+  margin: 20px auto;
+}
+
+.transaction-history > h1 {
+  margin: 0 0 8px;
+  font-size: clamp(25px, 4vw, 34px);
+  letter-spacing: -0.8px;
+}
+
+.transaction-history-intro {
+  margin: 0 0 22px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.transaction-list {
+  display: grid;
+  gap: 14px;
+}
+
+.transaction-card,
+.transaction-empty {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  padding: 20px;
+}
+
+.transaction-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 15px;
+}
+
+.transaction-card-heading h2,
+.transaction-empty h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.transaction-reference {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.transaction-status {
+  flex: 0 0 auto;
+  border-radius: 20px;
+  background: #fff3d6;
+  color: #875b00;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.transaction-status.is-confirmed {
+  background: #e8f5ec;
+  color: var(--green);
+}
+
+.transaction-status.is-cancelled {
+  background: #fceaea;
+  color: var(--red);
+}
+
+.transaction-details {
+  display: grid;
+  gap: 11px;
+  margin: 15px 0 0;
+}
+
+.transaction-details > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.transaction-details dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.transaction-details dd {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.transaction-details .transaction-total {
+  border-top: 1px solid var(--line);
+  margin-top: 2px;
+  padding-top: 12px;
+}
+
+.transaction-details .transaction-total dd {
+  color: var(--red);
+  font-size: 15px;
+}
+
+.transaction-empty {
+  text-align: center;
+  padding: 32px 20px;
+}
+
+.transaction-empty p {
+  margin: 9px 0 18px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.transaction-empty[hidden] {
+  display: none;
+}
+
 .guide-steps {
   display: grid;
   gap: 13px;
@@ -1181,6 +1305,7 @@ html:not(.authorized) body {
   .user-nav {
     order: 3;
     width: 100%;
+    flex-wrap: wrap;
     justify-content: flex-start;
     border-top: 1px solid var(--line);
     padding-top: 12px;

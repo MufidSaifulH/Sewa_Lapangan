@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#c62828">
+  <title>Riwayat Transaksi | DioFid Arena</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+  <link rel="stylesheet" href="../assets/css/portal.css">
+  <script src="../assets/js/auth.js" defer></script>
+  <script src="../assets/js/booking-store.js" defer></script>
+  <script src="js/riwayat.js" defer></script>
+</head>
+<body data-page="user">
+  <header class="fields-header">
+    <a class="brand" href="index.html" aria-label="DioFid Arena, menu pelanggan">
+      <img class="brand-mark" src="../assets/logo.svg" alt="">
+      <span>DioFid Arena</span>
+    </a>
+    <nav class="user-nav" aria-label="Menu pelanggan">
+      <a href="index.html">Pilih Lapangan</a>
+      <a href="cara-pesan.html">Cara Pesan</a>
+      <a href="riwayat.html" aria-current="page">Riwayat</a>
+    </nav>
+    <div class="header-actions">
+      <span class="welcome-name">Halo, <strong data-session-name></strong></span>
+      <button class="logout-button" type="button" data-logout>Keluar</button>
+    </div>
+  </header>
+
+  <main class="fields-layout">
+    <section class="transaction-history" aria-labelledby="history-title">
+      <p class="eyebrow">PESANAN ANDA</p>
+      <h1 id="history-title">Riwayat transaksi</h1>
+      <p class="transaction-history-intro">Lihat jadwal sewa, metode pembayaran, dan status setiap pemesanan Anda.</p>
+      <p class="portal-message" id="history-message" role="status" aria-live="polite"></p>
+      <div class="transaction-list" id="history-list"></div>
+      <section class="transaction-empty" id="history-empty" hidden>
+        <h2>Belum ada transaksi</h2>
+        <p>Pemesanan lapangan Anda akan muncul di halaman ini.</p>
+        <a class="book-button guide-link" href="index.html">Lihat daftar lapangan</a>
+      </section>
+    </section>
+  </main>
+</body>
+</html>
