@@ -3,6 +3,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const errorMessage = document.querySelector("#payment-error");
   const message = document.querySelector("#payment-message");
   const form = document.querySelector("#payment-form");
+  const proofLink = document.querySelector("#reservation-proof-link");
 
   try {
     const session = JSON.parse(sessionStorage.getItem("diofid-arena-session") || "null");
@@ -108,6 +109,8 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         window.DioFidBookingStore.setPaymentMethod(booking.id, selected);
         message.textContent = `Metode ${selected === "qris" ? "QRIS" : "transfer bank"} tersimpan. Silakan lakukan pembayaran sesuai instruksi di atas.`;
+        proofLink.href = `bukti-reservasi.html?bookingId=${encodeURIComponent(booking.id)}`;
+        proofLink.hidden = false;
       } catch (error) {
         message.textContent = error.message || "Pilihan pembayaran tidak dapat disimpan.";
         message.classList.add("is-error");

@@ -51,5 +51,5 @@ Konfigurasi database diambil dari environment variable `DB_HOST`, `DB_NAME`, `DB
 
 - `index.html` — Satu-satunya halaman masuk dan daftar.
 - `admin/` — Dashboard admin, pengelolaan lapangan, pemesanan, pelanggan, dan laporan.
-- `user/` — Daftar lapangan, detail/pemesanan, serta panduan pelanggan.
+- `user/` — Daftar lapangan, detail/pemesanan, panduan, riwayat transaksi, dan bukti reservasi pelanggan.
 - `assets/` — Skrip dan gaya bersama.
