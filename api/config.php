@@ -57,7 +57,7 @@ function current_user(): ?array
     }
 
     $statement = database()->prepare(
-        'SELECT id, name, email, role FROM users WHERE id = ? AND is_active = 1'
+        'SELECT id, nama, email, role FROM users WHERE id = ? AND status = 1'
     );
     $statement->execute([$_SESSION['user']['id']]);
     $user = $statement->fetch();
@@ -68,9 +68,9 @@ function current_user(): ?array
 
     $_SESSION['user'] = [
         'id' => (string) $user['id'],
-        'name' => $user['name'],
+        'name' => $user['nama'],
         'email' => $user['email'],
-        'role' => $user['role'],
+        'role' => $user['role'] === 'admin' ? 'admin' : 'user',
     ];
     return $_SESSION['user'];
 }
@@ -82,40 +82,6 @@ function require_role(string $role): array
         respond(['error' => 'Sesi tidak valid atau akses tidak diizinkan.'], 401);
     }
     return $user;
-}
-
-function field_from_row(array $row): array
-{
-    return [
-        'id' => (string) $row['id'],
-        'name' => $row['name'],
-        'sport' => $row['sport'],
-        'type' => $row['surface_type'],
-        'facilities' => $row['facilities'],
-        'price' => (float) $row['hourly_rate'],
-        'openTime' => substr($row['open_time'], 0, 5),
-        'closeTime' => substr($row['close_time'], 0, 5),
-        'description' => $row['description'],
-        'photo' => $row['photo_data'] ?? '',
-        'active' => (bool) $row['is_active'],
-    ];
-}
-
-function booking_from_row(array $row): array
-{
-    return [
-        'id' => (string) $row['id'],
-        'fieldId' => (string) $row['field_id'],
-        'fieldName' => $row['field_name'],
-        'customerName' => $row['customer_name'],
-        'customerEmail' => $row['customer_email'],
-        'date' => $row['booking_date'],
-        'time' => substr($row['start_time'], 0, 5),
-        'duration' => (int) $row['duration_hours'],
-        'price' => (float) $row['hourly_rate_snapshot'] * (int) $row['duration_hours'],
-        'status' => $row['status'],
-        'createdAt' => $row['created_at'],
-    ];
 }
 
 function valid_id(mixed $value): bool

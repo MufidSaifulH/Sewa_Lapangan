@@ -18,7 +18,7 @@ if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($passwo
 
 try {
     $statement = database()->prepare(
-        "INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, 'admin')"
+        "INSERT INTO users (nama, email, password, no_telepon, role, status) VALUES (?, ?, ?, NULL, 'admin', 1)"
     );
     $statement->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT)]);
     fwrite(STDOUT, "Akun admin berhasil dibuat untuk {$email}.\n");

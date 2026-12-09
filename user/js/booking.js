@@ -20,7 +20,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.querySelector("#detail-sport").textContent = field.sport;
     document.querySelector("#detail-description").textContent = field.description;
     document.querySelector("#detail-facilities").textContent = field.facilities || "Belum ada informasi fasilitas.";
-    document.querySelector("#detail-hours").textContent = `${field.openTime}–${field.closeTime}`;
+    document.querySelector("#detail-hours").textContent = "08:00–22:00";
     const visual = document.querySelector(".field-detail-visual");
     if (field.photo) {
       const image = document.createElement("img");
@@ -86,30 +86,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         currency: "IDR",
         maximumFractionDigits: 0
       }).format(booking.price);
-
-      try {
-        const { settings } = await window.DioFidAuth.request("payment-settings");
-        const qrisOption = document.querySelector("#customer-qris-option");
-        const bankOption = document.querySelector("#customer-bank-option");
-        const qrisImage = document.querySelector("#customer-qris-image");
-        const hasQris = Boolean(settings.qrisImage);
-        const hasBank = Boolean(settings.bankName && settings.accountNumber && settings.accountHolder);
-        qrisOption.hidden = !hasQris;
-        bankOption.hidden = !hasBank;
-        document.querySelector("#payment-unavailable").hidden = hasQris || hasBank;
-        document.querySelector("#payment-load-error").hidden = true;
-
-        if (hasQris) qrisImage.src = settings.qrisImage;
-        if (hasBank) {
-          document.querySelector("#customer-bank-name").textContent = settings.bankName;
-          document.querySelector("#customer-account-number").textContent = settings.accountNumber;
-          document.querySelector("#customer-account-holder").textContent = settings.accountHolder;
-        }
-      } catch (error) {
-        const loadError = document.querySelector("#payment-load-error");
-        loadError.textContent = `Informasi pembayaran tidak dapat dimuat: ${error.message}`;
-        loadError.hidden = false;
-      }
+      document.querySelector("#payment-unavailable").hidden = false;
     };
 
     form.addEventListener("submit", async (event) => {

@@ -1,5 +1,5 @@
--- Database MySQL untuk DioFid Arena.
--- Impor file ini melalui phpMyAdmin atau jalankan: mysql -u root -p < sewa_lapangan.sql
+-- Database sesuai struktur BAB 4 laporan Manajemen Lapangan Olahraga.
+-- Impor: mysql -u root -p < sewa_lapangan.sql
 CREATE DATABASE IF NOT EXISTS sewa_lapangan
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
@@ -7,138 +7,174 @@ CREATE DATABASE IF NOT EXISTS sewa_lapangan
 USE sewa_lapangan;
 
 CREATE TABLE IF NOT EXISTS users (
-  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  name VARCHAR(100) NOT NULL,
-  email VARCHAR(254) NOT NULL,
-  password_hash VARCHAR(255) NOT NULL,
-  role ENUM('admin', 'user') NOT NULL DEFAULT 'user',
-  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nama VARCHAR(100) NOT NULL,
+  email VARCHAR(100) NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  no_telepon VARCHAR(15) NULL,
+  role ENUM('admin', 'customer') NOT NULL DEFAULT 'customer',
+  status TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_users_email (email)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS fields (
-  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  name VARCHAR(80) NOT NULL,
-  sport VARCHAR(50) NOT NULL,
-  surface_type VARCHAR(80) NOT NULL,
-  facilities VARCHAR(200) NOT NULL DEFAULT '',
-  hourly_rate DECIMAL(12,2) UNSIGNED NOT NULL,
-  open_time TIME NOT NULL,
-  close_time TIME NOT NULL,
-  description VARCHAR(300) NOT NULL,
-  photo_data MEDIUMTEXT NULL,
-  is_active TINYINT(1) NOT NULL DEFAULT 1,
+CREATE TABLE IF NOT EXISTS lapangan (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nama_lapangan VARCHAR(100) NOT NULL,
+  jenis_olahraga VARCHAR(50) NOT NULL,
+  deskripsi TEXT NULL,
+  harga_per_jam DECIMAL(12,2) UNSIGNED NOT NULL,
+  lokasi VARCHAR(150) NULL,
+  fasilitas TEXT NULL,
+  foto VARCHAR(255) NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'Aktif',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  UNIQUE KEY uq_fields_name (name),
-  CONSTRAINT chk_fields_hours CHECK (close_time > open_time),
-  CONSTRAINT chk_fields_rate CHECK (hourly_rate > 0)
+  UNIQUE KEY uq_lapangan_nama (nama_lapangan),
+  CONSTRAINT chk_lapangan_harga CHECK (harga_per_jam > 0)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS bookings (
-  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  user_id BIGINT UNSIGNED NOT NULL,
-  field_id BIGINT UNSIGNED NOT NULL,
-  booking_date DATE NOT NULL,
-  start_time TIME NOT NULL,
-  duration_hours TINYINT UNSIGNED NOT NULL DEFAULT 1,
-  hourly_rate_snapshot DECIMAL(12,2) UNSIGNED NOT NULL,
-  status ENUM('pending', 'confirmed', 'cancelled') NOT NULL DEFAULT 'pending',
-  active_slot TINYINT GENERATED ALWAYS AS (
-    CASE WHEN status = 'cancelled' THEN NULL ELSE 1 END
-  ) STORED,
+CREATE TABLE IF NOT EXISTS jam_operasional (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  hari VARCHAR(15) NOT NULL,
+  jam_buka TIME NOT NULL,
+  jam_tutup TIME NOT NULL,
+  status TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  UNIQUE KEY uq_bookings_active_slot (field_id, booking_date, start_time, active_slot),
-  KEY idx_bookings_user (user_id),
-  KEY idx_bookings_date_status (booking_date, status),
-  CONSTRAINT fk_bookings_user
+  UNIQUE KEY uq_jam_operasional_hari (hari),
+  CONSTRAINT chk_jam_operasional CHECK (jam_tutup > jam_buka)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS jadwal_lapangan (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  lapangan_id INT UNSIGNED NOT NULL,
+  jam_operasional_id INT UNSIGNED NOT NULL,
+  tanggal DATE NOT NULL,
+  jam_mulai TIME NOT NULL,
+  jam_selesai TIME NOT NULL,
+  keterangan TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_jadwal_lapangan (lapangan_id, tanggal),
+  CONSTRAINT fk_jadwal_lapangan
+    FOREIGN KEY (lapangan_id) REFERENCES lapangan (id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_jadwal_operasional
+    FOREIGN KEY (jam_operasional_id) REFERENCES jam_operasional (id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT chk_jadwal_waktu CHECK (jam_selesai > jam_mulai)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS ketersediaan (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  jadwal_lapangan_id INT UNSIGNED NOT NULL,
+  lapangan_id INT UNSIGNED NOT NULL,
+  tanggal DATE NOT NULL,
+  status_ketersediaan VARCHAR(20) NOT NULL DEFAULT 'Tersedia',
+  keterangan TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_ketersediaan_slot (jadwal_lapangan_id, lapangan_id, tanggal),
+  CONSTRAINT fk_ketersediaan_jadwal
+    FOREIGN KEY (jadwal_lapangan_id) REFERENCES jadwal_lapangan (id)
+    ON UPDATE CASCADE ON DELETE CASCADE,
+  CONSTRAINT fk_ketersediaan_lapangan
+    FOREIGN KEY (lapangan_id) REFERENCES lapangan (id)
+    ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS pemesanan (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  kode_pemesanan VARCHAR(30) NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  lapangan_id INT UNSIGNED NOT NULL,
+  ketersediaan_id INT UNSIGNED NOT NULL,
+  tanggal_pemesanan DATE NOT NULL,
+  jam_mulai TIME NOT NULL,
+  jam_selesai TIME NOT NULL,
+  durasi INT UNSIGNED NOT NULL,
+  total_harga DECIMAL(12,2) UNSIGNED NOT NULL,
+  status_pemesanan VARCHAR(20) NOT NULL DEFAULT 'Menunggu konfirmasi',
+  catatan_admin TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_pemesanan_kode (kode_pemesanan),
+  KEY idx_pemesanan_user (user_id),
+  KEY idx_pemesanan_lapangan_tanggal (lapangan_id, tanggal_pemesanan),
+  CONSTRAINT fk_pemesanan_user
     FOREIGN KEY (user_id) REFERENCES users (id)
     ON UPDATE CASCADE ON DELETE RESTRICT,
-  CONSTRAINT fk_bookings_field
-    FOREIGN KEY (field_id) REFERENCES fields (id)
+  CONSTRAINT fk_pemesanan_lapangan
+    FOREIGN KEY (lapangan_id) REFERENCES lapangan (id)
     ON UPDATE CASCADE ON DELETE RESTRICT,
-  CONSTRAINT chk_bookings_duration CHECK (duration_hours > 0),
-  CONSTRAINT chk_bookings_rate CHECK (hourly_rate_snapshot > 0)
+  CONSTRAINT fk_pemesanan_ketersediaan
+    FOREIGN KEY (ketersediaan_id) REFERENCES ketersediaan (id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT chk_pemesanan_durasi CHECK (durasi > 0),
+  CONSTRAINT chk_pemesanan_waktu CHECK (jam_selesai > jam_mulai)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS payment_settings (
-  id TINYINT UNSIGNED NOT NULL,
-  qris_image MEDIUMTEXT NULL,
-  bank_name VARCHAR(80) NOT NULL DEFAULT '',
-  account_number VARCHAR(50) NOT NULL DEFAULT '',
-  account_holder VARCHAR(100) NOT NULL DEFAULT '',
+CREATE TABLE IF NOT EXISTS pembayaran (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  pemesanan_id INT UNSIGNED NOT NULL,
+  metode_pembayaran VARCHAR(50) NOT NULL,
+  jumlah_pembayaran DECIMAL(12,2) UNSIGNED NOT NULL,
+  tanggal_pembayaran TIMESTAMP NULL,
+  bukti_pembayaran VARCHAR(255) NULL,
+  status_pembayaran VARCHAR(20) NOT NULL DEFAULT 'Menunggu',
+  catatan_admin TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  CONSTRAINT chk_payment_settings_singleton CHECK (id = 1)
+  KEY idx_pembayaran_pemesanan (pemesanan_id),
+  CONSTRAINT fk_pembayaran_pemesanan
+    FOREIGN KEY (pemesanan_id) REFERENCES pemesanan (id)
+    ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
-INSERT IGNORE INTO payment_settings (id) VALUES (1);
+CREATE TABLE IF NOT EXISTS pemeliharaan (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  lapangan_id INT UNSIGNED NOT NULL,
+  admin_id INT UNSIGNED NOT NULL,
+  tanggal_pemeliharaan DATE NOT NULL,
+  jenis_pemeliharaan VARCHAR(100) NOT NULL,
+  deskripsi TEXT NULL,
+  biaya DECIMAL(12,2) UNSIGNED NOT NULL DEFAULT 0,
+  status_pemeliharaan VARCHAR(20) NOT NULL DEFAULT 'Dijadwalkan',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_pemeliharaan_lapangan (lapangan_id),
+  CONSTRAINT fk_pemeliharaan_lapangan
+    FOREIGN KEY (lapangan_id) REFERENCES lapangan (id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_pemeliharaan_admin
+    FOREIGN KEY (admin_id) REFERENCES users (id)
+    ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB;
 
--- Data awal yang mengikuti lapangan contoh di aplikasi.
-INSERT INTO fields
-  (name, sport, surface_type, facilities, hourly_rate, open_time, close_time, description)
+INSERT INTO jam_operasional (hari, jam_buka, jam_tutup)
 VALUES
-  ('Futsal A', 'Futsal', 'Indoor, rumput sintetis', 'Bola futsal, ruang ganti, toilet',
-   150000, '08:00:00', '22:00:00',
-   'Lapangan futsal rumput sintetis, cocok untuk pertandingan bersama teman.'),
-  ('Badminton 1', 'Badminton', 'Indoor, lantai vinyl', 'Raket dan shuttlecock, ruang tunggu, toilet',
-   80000, '08:00:00', '22:00:00',
-   'Lapangan indoor dengan pencahayaan nyaman untuk bermain kapan saja.'),
-  ('Basket Indoor', 'Basket', 'Indoor, lantai kayu', 'Bola basket, ruang ganti, toilet',
-   200000, '08:00:00', '22:00:00',
-   'Lapangan basket indoor dengan area bermain luas dan fasilitas penonton.')
-ON DUPLICATE KEY UPDATE name = VALUES(name);
+  ('Senin', '08:00:00', '22:00:00'),
+  ('Selasa', '08:00:00', '22:00:00'),
+  ('Rabu', '08:00:00', '22:00:00'),
+  ('Kamis', '08:00:00', '22:00:00'),
+  ('Jumat', '08:00:00', '22:00:00'),
+  ('Sabtu', '08:00:00', '22:00:00'),
+  ('Minggu', '08:00:00', '22:00:00')
+ON DUPLICATE KEY UPDATE hari = VALUES(hari);
 
--- Contoh CRUD users (ganti nilai contoh sesuai data yang ingin diuji).
--- CREATE
--- Password di aplikasi backend harus di-hash sebelum disimpan.
--- INSERT INTO users (name, email, password_hash, role)
--- VALUES ('Pelanggan Contoh', 'pelanggan@example.com', 'GANTI_DENGAN_HASH_PASSWORD', 'user');
--- READ
--- SELECT id, name, email, role, is_active, created_at FROM users ORDER BY id;
--- UPDATE
--- UPDATE users SET name = 'Nama Pelanggan Baru', is_active = 1 WHERE id = 1;
--- DELETE (akan ditolak jika akun masih memiliki riwayat pemesanan).
--- DELETE FROM users WHERE id = 1;
-
--- Contoh CRUD fields.
--- CREATE
--- INSERT INTO fields
---   (name, sport, surface_type, facilities, hourly_rate, open_time, close_time, description, is_active)
--- VALUES
---   ('Voli Outdoor', 'Voli', 'Outdoor, rumput', 'Bola voli, toilet',
---    100000, '07:00:00', '20:00:00', 'Lapangan voli outdoor.', 1);
--- READ
--- SELECT id, name, sport, surface_type, hourly_rate, open_time, close_time, is_active
--- FROM fields ORDER BY id;
--- UPDATE (menonaktifkan lapangan mempertahankan riwayat pesanan).
--- UPDATE fields SET hourly_rate = 175000, is_active = 0 WHERE id = 1;
--- DELETE (akan ditolak jika lapangan masih memiliki riwayat pemesanan).
--- DELETE FROM fields WHERE id = 1;
-
--- Contoh CRUD bookings (user_id harus merujuk users.id yang ada;
--- field_id 1-3 tersedia setelah impor pertama pada database kosong).
--- CREATE
--- INSERT INTO bookings (user_id, field_id, booking_date, start_time, hourly_rate_snapshot)
--- SELECT u.id, f.id, '2027-01-15', '08:00:00', f.hourly_rate
--- FROM users AS u
--- JOIN fields AS f ON f.id = 1
--- WHERE u.email = 'pelanggan@example.com';
--- READ
--- SELECT b.id, u.name AS customer_name, u.email, f.name AS field_name,
---        b.booking_date, b.start_time, b.duration_hours,
---        b.hourly_rate_snapshot, b.status
--- FROM bookings AS b
--- JOIN users AS u ON u.id = b.user_id
--- JOIN fields AS f ON f.id = b.field_id
--- ORDER BY b.created_at DESC;
--- UPDATE (konfirmasi atau batalkan pesanan).
--- UPDATE bookings SET status = 'confirmed' WHERE id = 1;
--- DELETE (menghapus satu transaksi secara permanen).
--- DELETE FROM bookings WHERE id = 1;
+INSERT INTO lapangan (nama_lapangan, jenis_olahraga, deskripsi, harga_per_jam, lokasi, fasilitas, foto, status)
+VALUES
+  ('Futsal A', 'Futsal', 'Lapangan futsal rumput sintetis untuk pertandingan bersama teman.', 150000, 'Area Utama', 'Bola futsal, ruang ganti, toilet', NULL, 'Aktif'),
+  ('Badminton 1', 'Badminton', 'Lapangan indoor dengan pencahayaan nyaman.', 80000, 'Gedung Olahraga', 'Raket, shuttlecock, ruang tunggu, toilet', NULL, 'Aktif'),
+  ('Basket Indoor', 'Basket', 'Lapangan basket indoor dengan area bermain luas.', 200000, 'Gedung Olahraga', 'Bola basket, ruang ganti, toilet', NULL, 'Aktif')
+ON DUPLICATE KEY UPDATE nama_lapangan = VALUES(nama_lapangan);
