@@ -18,13 +18,21 @@
       <span>DioFid Arena</span>
     </a>
     <nav class="user-nav" aria-label="Menu pelanggan">
-      <a href="index.html">Pilih Lapangan</a>
+      <a href="index.html">Beranda</a>
+      <a href="index.html#lapangan">Lapangan</a>
+      <a href="index.html#tentang">Tentang</a>
+      <a href="index.html#lokasi">Lokasi</a>
       <a href="cara-pesan.html">Cara Pesan</a>
       <a href="riwayat.html" aria-current="page">Riwayat</a>
-      <a href="profil.html">Profil</a>
     </nav>
     <div class="header-actions">
-      <span class="welcome-name">Halo, <strong data-session-name></strong></span>
+      <div class="account-profile">
+        <span class="welcome-name">Halo, <strong data-session-name></strong></span>
+        <a class="profile-link" href="profil.html" aria-label="Perbarui profil" title="Perbarui profil">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c.5-3.4 3.2-5.5 7-5.5s6.5 2.1 7 5.5"></path></svg>
+          <span>Profil</span>
+        </a>
+      </div>
       <button class="logout-button" type="button" data-logout>Keluar</button>
     </div>
   </header>
