@@ -88,6 +88,139 @@ try {
         respond(['success' => true]);
     }
 
+    if ($action === 'profile' && $method === 'GET') {
+        $user = require_role('user');
+        respond(['profile' => [
+            'name' => $user['name'],
+            'email' => $user['email'],
+        ]]);
+    }
+
+    if ($action === 'profile' && $method === 'PUT') {
+        $user = require_role('user');
+        $nameValue = $data['name'] ?? null;
+        $emailValue = $data['email'] ?? null;
+        $currentPassword = $data['currentPassword'] ?? '';
+        $newPassword = $data['newPassword'] ?? '';
+        if (!is_string($nameValue) || !is_string($emailValue)
+            || !is_string($currentPassword) || !is_string($newPassword)) {
+            respond(['error' => 'Data profil tidak valid.'], 422);
+        }
+        $name = trim($nameValue);
+        $email = strtolower(trim($emailValue));
+        if (mb_strlen($name) < 2 || mb_strlen($name) > 60) {
+            respond(['error' => 'Nama pengguna harus terdiri dari 2 sampai 60 karakter.'], 422);
+        }
+        if (mb_strlen($email) > 100 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            respond(['error' => 'Masukkan alamat email yang valid.'], 422);
+        }
+        if ($newPassword !== '' && strlen($newPassword) < 8) {
+            respond(['error' => 'Kata sandi baru harus terdiri dari minimal 8 karakter.'], 422);
+        }
+        if ($newPassword !== '' && $currentPassword === '') {
+            respond(['error' => 'Masukkan kata sandi saat ini untuk mengubah kata sandi.'], 422);
+        }
+        if ($newPassword === '' && $currentPassword !== '') {
+            respond(['error' => 'Isi kata sandi baru untuk mengubah kata sandi.'], 422);
+        }
+
+        $schema = user_schema();
+        $account = $pdo->prepare(
+            'SELECT `' . $schema['password'] . '` AS password FROM users WHERE id = ? AND `' . $schema['active'] . '` = 1'
+        );
+        $account->execute([$user['id']]);
+        $passwordHash = $account->fetchColumn();
+        if ($passwordHash === false) {
+            respond(['error' => 'Akun tidak ditemukan. Silakan masuk kembali.'], 401);
+        }
+        if ($newPassword !== '' && !password_verify($currentPassword, (string) $passwordHash)) {
+            respond(['error' => 'Kata sandi saat ini tidak sesuai.'], 422);
+        }
+
+        $duplicateEmail = $pdo->prepare('SELECT id FROM users WHERE email = ? AND id <> ? LIMIT 1');
+        $duplicateEmail->execute([$email, $user['id']]);
+        if ($duplicateEmail->fetchColumn() !== false) {
+            respond(['error' => 'Email tersebut sudah digunakan.'], 409);
+        }
+
+        $updates = [
+            '`' . $schema['name'] . '` = ?',
+            'email = ?',
+        ];
+        $values = [$name, $email];
+        if ($newPassword !== '') {
+            $updates[] = '`' . $schema['password'] . '` = ?';
+            $values[] = password_hash($newPassword, PASSWORD_DEFAULT);
+        }
+        $values[] = $user['id'];
+        $statement = $pdo->prepare('UPDATE users SET ' . implode(', ', $updates) . ' WHERE id = ?');
+        $statement->execute($values);
+
+        $_SESSION['user']['name'] = $name;
+        $_SESSION['user']['email'] = $email;
+        respond(['profile' => ['name' => $name, 'email' => $email]]);
+    }
+
+    if ($action === 'payment-settings' && $method === 'GET') {
+        if (!current_user()) respond(['error' => 'Sesi tidak valid atau akses tidak diizinkan.'], 401);
+        $statement = $pdo->query(
+            'SELECT qris_image, bank_name, account_number, account_holder
+             FROM payment_settings WHERE id = 1'
+        );
+        $row = $statement->fetch() ?: [];
+        respond(['settings' => [
+            'qrisImage' => $row['qris_image'] ?? '',
+            'bankName' => $row['bank_name'] ?? '',
+            'accountNumber' => $row['account_number'] ?? '',
+            'accountName' => $row['account_holder'] ?? '',
+        ]]);
+    }
+
+    if ($action === 'payment-settings' && $method === 'POST') {
+        require_role('admin');
+        $qrisImage = $data['qrisImage'] ?? '';
+        $removeQris = $data['removeQris'] ?? false;
+        $bankName = trim((string) ($data['bankName'] ?? ''));
+        $accountNumber = trim((string) ($data['accountNumber'] ?? ''));
+        $accountHolder = trim((string) ($data['accountName'] ?? ''));
+        if (!is_string($qrisImage) || !is_bool($removeQris)
+            || mb_strlen($bankName) > 80 || mb_strlen($accountNumber) > 50
+            || mb_strlen($accountHolder) > 100) {
+            respond(['error' => 'Data pengaturan pembayaran tidak valid.'], 422);
+        }
+        $hasBankDetails = $bankName !== '' || $accountNumber !== '' || $accountHolder !== '';
+        if ($hasBankDetails && ($bankName === '' || $accountNumber === '' || $accountHolder === '')) {
+            respond(['error' => 'Isi bank, nomor rekening, dan nama pemilik secara lengkap.'], 422);
+        }
+
+        if ($qrisImage !== '') {
+            if (!preg_match('/^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+\/=]+)$/', $qrisImage, $matches)) {
+                respond(['error' => 'Format QRIS harus PNG, JPG, atau WebP.'], 422);
+            }
+            $imageData = base64_decode($matches[1], true);
+            if ($imageData === false || strlen($imageData) > 1024 * 1024) {
+                respond(['error' => 'Ukuran QRIS maksimal 1 MB.'], 422);
+            }
+        } elseif (!$removeQris) {
+            $existing = $pdo->query('SELECT qris_image FROM payment_settings WHERE id = 1')->fetchColumn();
+            $qrisImage = $existing === false ? '' : (string) $existing;
+        }
+
+        $statement = $pdo->prepare(
+            'INSERT INTO payment_settings (id, qris_image, bank_name, account_number, account_holder)
+             VALUES (1, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE qris_image=VALUES(qris_image), bank_name=VALUES(bank_name),
+                 account_number=VALUES(account_number), account_holder=VALUES(account_holder)'
+        );
+        $statement->execute([$removeQris ? null : $qrisImage, $bankName, $accountNumber, $accountHolder]);
+        respond(['settings' => [
+            'qrisImage' => $removeQris ? '' : $qrisImage,
+            'bankName' => $bankName,
+            'accountNumber' => $accountNumber,
+            'accountName' => $accountHolder,
+        ]]);
+    }
+
     if ($action === 'fields' && $method === 'GET') {
         $user = current_user();
         $statement = $pdo->query(
@@ -107,7 +240,7 @@ try {
                 'openTime' => '08:00',
                 'closeTime' => '22:00',
                 'description' => $row['deskripsi'] ?? '',
-                'photo' => $row['foto'] ? '/' . ltrim($row['foto'], '/') : '',
+                'photo' => $row['foto'] ? '../' . ltrim($row['foto'], '/') : '',
                 'active' => $row['status'] === 'Aktif',
             ];
         }
@@ -228,10 +361,11 @@ try {
     if ($action === 'bookings' && $method === 'GET') {
         $user = current_user();
         if (!$user) respond(['error' => 'Sesi tidak valid atau akses tidak diizinkan.'], 401);
+        $userSchema = user_schema();
         $customerFilter = $user['role'] === 'admin' ? '' : ' WHERE p.user_id = ?';
         $statement = $pdo->prepare(
-            'SELECT p.id, p.lapangan_id, l.nama_lapangan AS field_name,
-                    u.nama AS customer_name, u.email AS customer_email,
+            'SELECT p.id, p.kode_pemesanan AS reservation_code, p.lapangan_id, l.nama_lapangan AS field_name,
+                    u.`' . $userSchema['name'] . '` AS customer_name, u.email AS customer_email,
                     p.tanggal_pemesanan AS booking_date, p.jam_mulai AS start_time,
                     p.jam_selesai AS end_time,
                     p.durasi AS duration_hours, p.total_harga AS total_harga,
@@ -249,6 +383,7 @@ try {
         foreach ($statement->fetchAll() as $row) {
             $bookings[] = [
                 'id' => (string) $row['id'],
+                'code' => $row['reservation_code'],
                 'fieldId' => (string) $row['lapangan_id'],
                 'fieldName' => $row['field_name'],
                 'customerName' => $row['customer_name'],
@@ -275,7 +410,7 @@ try {
         $dateObject = DateTime::createFromFormat('!Y-m-d', $date);
         if (!valid_id($fieldId) || !$dateObject || $dateObject->format('Y-m-d') !== $date
             || $date < date('Y-m-d') || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $time)
-            || $duration === false || $duration < 1 || $duration > 4) {
+            || $duration === false || $duration < 1 || $duration > 14) {
             respond(['error' => 'Tanggal, jam, atau durasi pemesanan tidak valid.'], 422);
         }
         $pdo->beginTransaction();
@@ -353,7 +488,7 @@ try {
         $bookingId = $pdo->lastInsertId();
         $pdo->commit();
         respond(['booking' => [
-            'id' => (string) $bookingId, 'fieldId' => (string) $fieldId, 'fieldName' => $lapangan['nama_lapangan'],
+            'id' => (string) $bookingId, 'code' => $kode, 'fieldId' => (string) $fieldId, 'fieldName' => $lapangan['nama_lapangan'],
             'customerName' => $user['name'], 'customerEmail' => $user['email'],
             'date' => $date, 'time' => $time, 'endTime' => substr($endTime, 0, 5),
             'duration' => (int) $duration,
@@ -423,6 +558,9 @@ try {
     error_log($error->getMessage());
     if ($error->getCode() === '42S02') {
         respond(['error' => 'Struktur tabel belum sesuai. Impor ulang sewa_lapangan.sql.'], 500);
+    }
+    if ($error->getCode() === '42S22') {
+        respond(['error' => 'Kolom database belum sesuai. Cadangkan data, lalu perbarui skema database.'], 500);
     }
     if ($error->getCode() === '23000') respond(['error' => 'Data sudah digunakan atau masih memiliki riwayat terkait.'], 409);
     respond(['error' => 'Database tidak dapat memproses permintaan.'], 500);

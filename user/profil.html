@@ -41,33 +41,34 @@
     <section class="customer-profile" aria-labelledby="profile-title">
       <p class="eyebrow">AKUN CUSTOMER</p>
       <h1 id="profile-title">Kelola profil</h1>
-      <p class="customer-profile-intro">Perbarui informasi akun dan data kontak Anda.</p>
+      <p class="customer-profile-intro">Perbarui nama pengguna, email, atau kata sandi akun Anda.</p>
       <section class="customer-profile-panel">
-        <form class="field-form customer-profile-form" id="profile-form">
-          <label for="profile-name">Nama lengkap
+        <form class="field-form customer-profile-form" id="profile-form" hidden>
+          <label for="profile-name">Nama pengguna
             <input id="profile-name" name="name" type="text" autocomplete="name" minlength="2" maxlength="60" required>
           </label>
           <label for="profile-email">Email
-            <input id="profile-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+            <input id="profile-email" name="email" type="email" autocomplete="email" maxlength="100" required>
           </label>
-          <label for="profile-phone">Nomor telepon <span class="field-input-hint">Opsional</span>
-            <input id="profile-phone" name="phone" type="tel" autocomplete="tel" maxlength="24" placeholder="Contoh: 081234567890">
-          </label>
-          <label for="profile-current-password">Kata sandi saat ini
-            <input id="profile-current-password" name="currentPassword" type="password" autocomplete="current-password">
-          </label>
-          <label for="profile-new-password">Kata sandi baru
-            <input id="profile-new-password" name="newPassword" type="password" autocomplete="new-password" minlength="8">
-            <span class="field-input-hint">Kosongkan jika tidak ingin mengganti kata sandi.</span>
-          </label>
-          <label for="profile-confirm-password">Ulangi kata sandi baru
-            <input id="profile-confirm-password" name="confirmPassword" type="password" autocomplete="new-password">
-          </label>
+          <div class="customer-profile-password-fields">
+            <p class="field-input-hint">Kosongkan bagian ini jika tidak ingin mengganti kata sandi.</p>
+            <div class="customer-profile-password-grid">
+              <label for="profile-current-password">Kata sandi saat ini
+                <input id="profile-current-password" name="currentPassword" type="password" autocomplete="current-password">
+              </label>
+              <label for="profile-new-password">Kata sandi baru
+                <input id="profile-new-password" name="newPassword" type="password" autocomplete="new-password" minlength="8">
+              </label>
+              <label for="profile-confirm-password">Ulangi kata sandi baru
+                <input id="profile-confirm-password" name="confirmPassword" type="password" autocomplete="new-password">
+              </label>
+            </div>
+          </div>
           <div class="field-form-actions customer-profile-actions">
             <button class="book-button" type="submit">Simpan perubahan</button>
           </div>
-          <p class="field-form-message" id="profile-message" role="status" aria-live="polite"></p>
         </form>
+        <p class="field-form-message" id="profile-message" role="status" aria-live="polite"></p>
       </section>
     </section>
   </main>

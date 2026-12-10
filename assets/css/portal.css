@@ -524,6 +524,56 @@ img.brand-mark {
   color: var(--red);
 }
 
+.booking-summary {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fafafa;
+  margin: 3px 0 7px;
+  padding: 14px;
+}
+
+.booking-summary h3 {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+
+.booking-summary dl {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+}
+
+.booking-summary dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.booking-summary dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.booking-summary dd {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.booking-summary .booking-summary-total {
+  border-top: 1px solid var(--line);
+  margin-top: 2px;
+  padding-top: 11px;
+}
+
+.booking-summary .booking-summary-total dd {
+  color: var(--red);
+  font-size: 15px;
+}
+
 .field-photo {
   width: 100%;
   height: 100%;
@@ -706,17 +756,58 @@ img.brand-mark {
   color: var(--red);
 }
 
+.payment-summary-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.payment-summary-list > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.payment-summary-list dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.payment-summary-list dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.payment-summary-list .payment-total {
+  border-top: 1px solid var(--line);
+  margin-top: 2px;
+  padding-top: 12px;
+}
+
+.payment-summary-list .payment-total dd {
+  color: var(--red);
+  font-size: 15px;
+}
+
 .payment-option {
   margin-top: 16px;
 }
 
-.payment-option img {
+.payment-option img,
+.payment-qris-image {
   display: block;
-  width: min(240px, 100%);
+  width: min(220px, 100%);
+  max-height: 220px;
+  margin: 8px auto 0;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: white;
   padding: 8px;
+  object-fit: contain;
 }
 
 .payment-account {
@@ -725,15 +816,23 @@ img.brand-mark {
   margin: 0;
 }
 
+.payment-account > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  align-items: start;
+  gap: 14px;
+}
+
 .payment-account dt {
   color: var(--muted);
   font-size: 11px;
 }
 
 .payment-account dd {
-  margin: 2px 0 0;
+  margin: 0;
   font-size: 13px;
   font-weight: 700;
+  text-align: right;
   overflow-wrap: anywhere;
 }
 
@@ -798,8 +897,25 @@ img.brand-mark {
 }
 
 .customer-profile-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   border: 0;
   padding: 0;
+}
+
+.customer-profile-password-fields {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 10px;
+}
+
+.customer-profile-password-fields > p {
+  margin: 0;
+}
+
+.customer-profile-password-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .customer-profile-actions {
@@ -1378,6 +1494,11 @@ html:not(.authorized) body {
   }
 
   .payment-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .customer-profile-form,
+  .customer-profile-password-grid {
     grid-template-columns: 1fr;
   }
 }

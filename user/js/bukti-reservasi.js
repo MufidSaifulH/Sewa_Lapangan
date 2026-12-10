@@ -39,10 +39,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     const startHour = Number(booking.time.split(":")[0]);
     const endTime = booking.endTime ||
       (startHour === 23 ? "24:00" : `${String(startHour + 1).padStart(2, "0")}:00`);
+    const reservationCode = typeof booking.code === "string" && booking.code.trim()
+      ? booking.code.trim()
+      : `DF-${String(booking.id).padStart(6, "0")}`;
 
     document.title = `Bukti Reservasi ${booking.id} | DioFid Arena`;
-    document.querySelector("#reservation-code").textContent =
-      booking.id.replace(/^booking-/, "DF-").toUpperCase();
+    document.querySelector("#reservation-code").textContent = reservationCode.toUpperCase();
     document.querySelector("#reservation-customer").textContent = booking.customerName;
     document.querySelector("#reservation-field").textContent = booking.fieldName;
     document.querySelector("#reservation-date").textContent = formatDate(booking.date);

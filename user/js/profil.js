@@ -1,4 +1,4 @@
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   const form = document.querySelector("#profile-form");
   const message = document.querySelector("#profile-message");
   const submitButton = form.querySelector('button[type="submit"]');
@@ -9,10 +9,10 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   try {
-    const profile = window.DioFidAuth.loadCustomerProfile();
+    const profile = await window.DioFidAuth.loadCustomerProfile();
     form.elements.name.value = profile.name;
     form.elements.email.value = profile.email;
-    form.elements.phone.value = profile.phone;
+    form.hidden = false;
   } catch (error) {
     form.hidden = true;
     showMessage(error.message || "Profil tidak dapat dimuat.", true);
@@ -34,7 +34,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const profile = await window.DioFidAuth.updateCustomerProfile({
         name: form.elements.name.value,
         email: form.elements.email.value,
-        phone: form.elements.phone.value,
         currentPassword: form.elements.currentPassword.value,
         newPassword
       });

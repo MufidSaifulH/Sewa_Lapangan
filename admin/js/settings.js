@@ -28,16 +28,17 @@
     reader.readAsDataURL(file);
   });
 
-  try {
-    const settings = window.DioFidPaymentStore.loadSettings();
+  const populateSettings = (settings) => {
     form.elements.bankName.value = settings.bankName;
     form.elements.accountNumber.value = settings.accountNumber;
     form.elements.accountHolder.value = settings.accountName;
     showPreview(settings.qrisImage);
-  } catch (error) {
+  };
+
+  window.DioFidPaymentStore.loadSettings().then(populateSettings).catch((error) => {
     showMessage(error.message || "Pengaturan pembayaran tidak dapat dimuat.", true);
     form.querySelector('[type="submit"]').disabled = true;
-  }
+  });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -46,7 +47,7 @@
     showMessage("");
 
     try {
-      const current = window.DioFidPaymentStore.loadSettings();
+      const current = await window.DioFidPaymentStore.loadSettings();
       const imageFile = form.elements.qrisImage.files[0];
       if (imageFile && !["image/png", "image/jpeg", "image/webp"].includes(imageFile.type)) {
         throw new Error("Gambar QRIS harus berupa PNG, JPG, atau WebP.");
@@ -60,12 +61,12 @@
         : form.elements.removeQris.checked
           ? ""
           : current.qrisImage;
-      const settings = window.DioFidPaymentStore.saveSettings({
+      const settings = await window.DioFidPaymentStore.saveSettings({
         qrisImage,
         bankName: form.elements.bankName.value.trim(),
         accountNumber: form.elements.accountNumber.value.trim(),
         accountName: form.elements.accountHolder.value.trim()
-      });
+      }, form.elements.removeQris.checked);
       showPreview(settings.qrisImage);
       form.reset();
       form.elements.bankName.value = settings.bankName;

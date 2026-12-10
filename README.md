@@ -40,11 +40,17 @@ Aplikasi memakai PHP 8.1 atau lebih baru, MySQL 8.0.16 atau lebih baru, serta ek
 
 ## Penyimpanan data
 
-Data akun, lapangan, jadwal, ketersediaan, pemesanan, pembayaran, dan pemeliharaan dibaca dan ditulis melalui `api/index.php` ke delapan tabel sesuai BAB 4 laporan: `users`, `lapangan`, `jam_operasional`, `jadwal_lapangan`, `ketersediaan`, `pemesanan`, `pembayaran`, dan `pemeliharaan`. Kata sandi disimpan menggunakan `password_hash`; autentikasi dan role divalidasi di server, sedangkan sesi login menggunakan cookie sesi PHP (bukan penyimpanan browser).
+Data akun, lapangan, jadwal, ketersediaan, pemesanan, pembayaran, pengaturan pembayaran, dan pemeliharaan dibaca dan ditulis melalui `api/index.php` ke tabel `users`, `lapangan`, `jam_operasional`, `jadwal_lapangan`, `ketersediaan`, `pemesanan`, `pembayaran`, `payment_settings`, dan `pemeliharaan`. Kata sandi disimpan menggunakan `password_hash`; autentikasi dan role divalidasi di server, sedangkan sesi login menggunakan cookie sesi PHP (bukan penyimpanan browser).
 
-Metode QRIS dan rekening yang diatur dari menu admin saat ini tersimpan di penyimpanan browser. Atur metode pembayaran dari browser yang sama dengan yang dipakai pelanggan; metode yang belum diisi tidak akan ditampilkan.
+Metode QRIS dan rekening yang diatur dari menu admin tersimpan di tabel `payment_settings`, sehingga dapat digunakan pelanggan dari browser/perangkat lain.
 
-Jika database lama masih memakai tabel `fields`, `bookings`, atau `payment_settings`, impor ulang `sewa_lapangan.sql` setelah mencadangkan data lama. Skrip menggunakan tabel berbahasa Indonesia sesuai laporan dan tidak menggunakan tabel pengaturan pembayaran terpisah.
+Untuk memperbarui database lama tanpa menghapus tabel atau data lama, cadangkan database, impor `sewa_lapangan.sql`, lalu jalankan migrasi pemesanan lama:
+
+```powershell
+php api/migrate-legacy-bookings.php
+```
+
+Migrasi memindahkan pemesanan dari tabel `bookings` lama ke `pemesanan` satu kali dan aman dijalankan ulang. Tabel lama tetap dipertahankan.
 
 Konfigurasi database diambil dari environment variable `DB_HOST`, `DB_NAME`, `DB_USER`, dan `DB_PASSWORD`. Jangan menaruh kredensial database di file yang dipublikasikan. Untuk deployment, gunakan web server PHP dan HTTPS.
 
@@ -60,6 +66,15 @@ if ($LASTEXITCODE -ge 8) { throw "Sinkronisasi gagal; periksa output robocopy." 
 ```
 
 Perintah ini memperbarui/menyalin file dan tidak menghapus file yang hanya ada di folder tujuan. Edit hanya folder sumber agar perubahan tidak saling menimpa. Setelah sinkronisasi, muat ulang browser dengan `Ctrl+F5`.
+Foto yang diunggah melalui website tersimpan di folder Laragon. Untuk menyalinnya kembali ke folder proyek, jalankan:
+
+```powershell
+$uploads = Join-Path $destination "assets\uploads"
+if (Test-Path $uploads) {
+  robocopy $uploads (Join-Path $source "assets\uploads") /E /IS /IT /COPY:DAT /R:2 /W:1
+  if ($LASTEXITCODE -ge 8) { throw "Sinkronisasi foto gagal; periksa output robocopy." }
+}
+```
 
 
 ## Struktur

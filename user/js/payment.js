@@ -16,8 +16,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       .find((item) => item.id === bookingId);
     if (!booking) throw new Error("Pemesanan tidak ditemukan untuk akun ini.");
 
-    const settings = window.DioFidPaymentStore.loadSettings();
-    const availableMethods = window.DioFidPaymentStore.getAvailableMethods();
+    const settings = await window.DioFidPaymentStore.loadSettings();
+    const availableMethods = window.DioFidPaymentStore.getAvailableMethods(settings);
     if (availableMethods.length === 0) {
       throw new Error("Admin belum menyiapkan metode pembayaran. Silakan hubungi pengelola.");
     }
@@ -81,6 +81,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const heading = document.createElement("h3");
       heading.textContent = "Transfer ke rekening berikut";
       const details = document.createElement("dl");
+      details.className = "payment-account";
       [
         ["Bank", settings.bankName],
         ["Nomor rekening", settings.accountNumber],
