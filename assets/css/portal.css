@@ -315,6 +315,37 @@ img.brand-mark {
   font-size: 13px;
 }
 
+.account-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.profile-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.profile-link svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.profile-link:hover,
+.profile-link[aria-current="page"] {
+  color: var(--red);
+}
+
 .logout-button {
   min-height: 38px;
   border: 1px solid var(--line);
@@ -1315,8 +1346,22 @@ html:not(.authorized) body {
   }
 
   .fields-header {
+    flex-wrap: wrap;
     padding-right: 20px;
     padding-left: 20px;
+  }
+
+  .fields-header .user-nav {
+    order: 3;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+
+  .fields-header .header-actions {
+    margin-left: auto;
   }
 
   .field-detail-layout {
