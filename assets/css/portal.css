@@ -260,9 +260,9 @@ img.brand-mark {
 }
 
 .fields-header {
-  display: flex;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
   align-items: center;
-  justify-content: space-between;
   gap: 18px;
   border-bottom: 1px solid var(--line);
   background: white;
@@ -271,6 +271,7 @@ img.brand-mark {
 
 .fields-header .brand {
   color: var(--ink);
+  white-space: nowrap;
 }
 
 .fields-header .brand-mark {
@@ -289,6 +290,8 @@ img.brand-mark {
 .user-nav {
   display: flex;
   align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 20px;
 }
 
@@ -297,6 +300,7 @@ img.brand-mark {
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .user-nav a:hover,
@@ -307,7 +311,8 @@ img.brand-mark {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+  white-space: nowrap;
 }
 
 .welcome-name {
@@ -318,7 +323,8 @@ img.brand-mark {
 .account-profile {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  white-space: nowrap;
 }
 
 .profile-link {
@@ -328,12 +334,14 @@ img.brand-mark {
   color: var(--muted);
   font-size: 13px;
   font-weight: 600;
+  line-height: 1;
   text-decoration: none;
 }
 
 .profile-link svg {
   width: 18px;
   height: 18px;
+  flex: 0 0 18px;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -1346,14 +1354,14 @@ html:not(.authorized) body {
   }
 
   .fields-header {
-    flex-wrap: wrap;
+    grid-template-columns: minmax(0, 1fr) max-content;
     padding-right: 20px;
     padding-left: 20px;
   }
 
   .fields-header .user-nav {
-    order: 3;
-    width: 100%;
+    grid-column: 1 / -1;
+    grid-row: 2;
     flex-wrap: wrap;
     justify-content: flex-start;
     border-top: 1px solid var(--line);
@@ -1361,7 +1369,8 @@ html:not(.authorized) body {
   }
 
   .fields-header .header-actions {
-    margin-left: auto;
+    grid-column: 2;
+    grid-row: 1;
   }
 
   .field-detail-layout {
@@ -1375,11 +1384,26 @@ html:not(.authorized) body {
 
 @media (max-width: 520px) {
   .fields-header {
-    align-items: flex-start;
-    flex-wrap: wrap;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fields-header .brand {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .fields-header .header-actions {
+    grid-column: 1;
+    grid-row: 2;
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
   }
 
   .fields-header .user-nav {
+    grid-column: 1;
+    grid-row: 3;
     padding-left: 1px;
   }
 
@@ -1392,14 +1416,7 @@ html:not(.authorized) body {
     height: 34px;
   }
 
-  .header-actions {
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 7px;
-  }
-
   .user-nav {
-    order: 3;
     width: 100%;
     flex-wrap: wrap;
     justify-content: flex-start;
