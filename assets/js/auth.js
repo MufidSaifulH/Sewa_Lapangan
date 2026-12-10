@@ -1,9 +1,28 @@
 (() => {
+  const apiUrl = new URL("../../api/index.php", document.currentScript.src);
+  const request = async (action, options = {}) => {
+    const url = new URL(apiUrl);
+    url.searchParams.set("action", action);
+    Object.entries(options.query || {}).forEach(([key, value]) => {
+      url.searchParams.set(key, value);
+    });
+
+    const response = await fetch(url, {
+      method: options.method || "GET",
+      credentials: "same-origin",
+      headers: options.body ? { "Content-Type": "application/json" } : {},
+      ...(options.body ? { body: JSON.stringify(options.body) } : {})
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.error || "Permintaan tidak dapat diproses.");
+    }
+    return result;
+  };
+
   const USERS_KEY = "diofid-arena-users";
   const SESSION_KEY = "diofid-arena-session";
-  const BOOKINGS_KEY = "diofid-arena-bookings";
   const ADMIN_EMAIL = "admin@diofidarena.com";
-  const ADMIN_PASSWORD = "Admin123!";
 
   const getUsers = () => {
     const stored = localStorage.getItem(USERS_KEY);
@@ -14,7 +33,7 @@
     return users;
   };
 
-  const getSession = () => {
+  const getStoredSession = () => {
     const stored = sessionStorage.getItem(SESSION_KEY);
     if (!stored) return null;
 
@@ -49,7 +68,7 @@
   };
 
   const getCurrentCustomer = () => {
-    const session = getSession();
+    const session = getStoredSession();
     if (!session || session.role !== "user" || typeof session.email !== "string") {
       throw new Error("Sesi pelanggan tidak valid. Silakan masuk kembali.");
     }
@@ -138,17 +157,14 @@
     users[accountIndex] = updatedAccount;
 
     const previousUsers = localStorage.getItem(USERS_KEY);
-    const previousBookings = localStorage.getItem(BOOKINGS_KEY);
     const previousSession = sessionStorage.getItem(SESSION_KEY);
     try {
       localStorage.setItem(USERS_KEY, JSON.stringify(users));
-      window.DioFidBookingStore.updateCustomerIdentity(session.email, name, email);
       setSession(updatedAccount);
     } catch (error) {
       const restoreErrors = [];
       [
         [localStorage, USERS_KEY, previousUsers],
-        [localStorage, BOOKINGS_KEY, previousBookings],
         [sessionStorage, SESSION_KEY, previousSession]
       ].forEach(([storage, key, value]) => {
         try {
@@ -167,7 +183,12 @@
     return { name, email, phone };
   };
 
-  window.DioFidAuth = { loadCustomerProfile, updateCustomerProfile };
+  window.DioFidAuth = {
+    request,
+    getSession: async () => (await request("session")).user,
+    loadCustomerProfile,
+    updateCustomerProfile
+  };
 
   const goToRolePage = (role) => {
     window.location.replace(role === "admin" ? "admin/index.html" : "user/index.html");
@@ -227,22 +248,16 @@
     }
 
     try {
-      const users = getUsers();
-      if (email === ADMIN_EMAIL || users.some((account) => account.email === email)) {
+      if (email === ADMIN_EMAIL) {
         showMessage("Email tersebut sudah terdaftar.", false);
         return;
       }
 
-      users.push({
-        name,
-        email,
-        phone: "",
-        passwordHash: await hashPassword(password),
-        role: "user"
+      const { user } = await request("register", {
+        method: "POST",
+        body: { name, email, password }
       });
-      localStorage.setItem(USERS_KEY, JSON.stringify(users));
-      setSession({ name, email, role: "user" });
-      goToRolePage("user");
+      goToRolePage(user.role);
     } catch (error) {
       showMessage(error.message || "Akun tidak dapat dibuat. Coba lagi.", false);
     }

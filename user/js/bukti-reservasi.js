@@ -1,4 +1,4 @@
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   const content = document.querySelector("#reservation-content");
   const errorMessage = document.querySelector("#reservation-error");
 
@@ -20,14 +20,14 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   try {
-    const session = JSON.parse(sessionStorage.getItem("diofid-arena-session") || "null");
+    const session = await window.DioFidAuth.getSession();
     if (!session || session.role !== "user" || typeof session.email !== "string") {
       throw new Error("Sesi pelanggan tidak valid. Silakan masuk kembali.");
     }
 
     const bookingId = new URLSearchParams(window.location.search).get("bookingId");
     const customerEmail = session.email.trim().toLowerCase();
-    const booking = window.DioFidBookingStore.loadBookings()
+    const booking = (await window.DioFidBookingStore.loadBookings())
       .find((item) => item.id === bookingId && item.customerEmail.toLowerCase() === customerEmail);
     if (!booking) throw new Error("Bukti reservasi tidak ditemukan untuk akun ini.");
 

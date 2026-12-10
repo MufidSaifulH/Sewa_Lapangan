@@ -40,7 +40,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     const endTimeSelect = document.querySelector("#booking-end-time");
     const form = document.querySelector("#booking-form");
     const message = document.querySelector("#booking-message");
-    const paymentInstructions = document.querySelector("#payment-instructions");
+    const summary = document.querySelector("#booking-summary");
+    const money = new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0
+    });
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     dateInput.min = today;
@@ -108,7 +113,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       summary.hidden = false;
     };
 
-    const updateEndTimeOptions = (slots = window.DioFidBookingStore.getSlots(field, dateInput.value)) => {
+    const updateEndTimeOptions = (slots) => {
       endTimeSelect.replaceChildren();
       endTimeSelect.add(new Option("Pilih jam selesai", ""));
       if (!timeSelect.value) {
@@ -139,17 +144,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     };
 
     dateInput.addEventListener("change", updateTimeOptions);
+    timeSelect.addEventListener("change", async () => {
+      try {
+        updateEndTimeOptions(await window.DioFidBookingStore.getSlots(field, dateInput.value));
+      } catch (error) {
+        message.textContent = error.message || "Jadwal tidak dapat dimuat.";
+        message.classList.add("is-error");
+      }
+    });
+    endTimeSelect.addEventListener("change", updateSummary);
     await updateTimeOptions();
-
-    const showPaymentInstructions = async (booking) => {
-      paymentInstructions.hidden = false;
-      document.querySelector("#payment-total").textContent = new Intl.NumberFormat("id-ID", {
-        style: "currency",
-        currency: "IDR",
-        maximumFractionDigits: 0
-      }).format(booking.price);
-      document.querySelector("#payment-unavailable").hidden = false;
-    };
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -158,11 +162,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         const booking = await window.DioFidBookingStore.createBooking({
           fieldId: field.id,
           date: dateInput.value,
-          time: timeSelect.value
+          time: timeSelect.value,
+          endTime: endTimeSelect.value
         });
-        message.textContent = `Pemesanan ${field.name} pada ${booking.date}, ${booking.time} berhasil dikirim dan menunggu konfirmasi admin.`;
-        form.querySelectorAll("input, select, button").forEach((control) => { control.disabled = true; });
-        await showPaymentInstructions(booking);
+        window.location.assign(`payment.html?bookingId=${encodeURIComponent(booking.id)}`);
       } catch (error) {
         message.textContent = error.message || "Pemesanan tidak dapat disimpan.";
         message.classList.add("is-error");

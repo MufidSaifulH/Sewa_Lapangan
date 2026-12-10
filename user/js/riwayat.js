@@ -1,4 +1,4 @@
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   const list = document.querySelector("#history-list");
   const empty = document.querySelector("#history-empty");
   const message = document.querySelector("#history-message");
@@ -32,12 +32,12 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   try {
-    const session = JSON.parse(sessionStorage.getItem("diofid-arena-session") || "null");
+    const session = await window.DioFidAuth.getSession();
     if (!session || session.role !== "user" || typeof session.email !== "string") {
       throw new Error("Sesi pelanggan tidak valid. Silakan masuk kembali.");
     }
 
-    const bookings = window.DioFidBookingStore.loadBookings()
+    const bookings = (await window.DioFidBookingStore.loadBookings())
       .filter((booking) => booking.customerEmail.toLowerCase() === session.email.trim().toLowerCase())
       .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
 

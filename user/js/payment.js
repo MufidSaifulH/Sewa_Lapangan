@@ -1,4 +1,4 @@
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   const content = document.querySelector("#payment-content");
   const errorMessage = document.querySelector("#payment-error");
   const message = document.querySelector("#payment-message");
@@ -6,14 +6,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const proofLink = document.querySelector("#reservation-proof-link");
 
   try {
-    const session = JSON.parse(sessionStorage.getItem("diofid-arena-session") || "null");
+    const session = await window.DioFidAuth.getSession();
     if (!session || session.role !== "user" || typeof session.email !== "string") {
       throw new Error("Sesi pelanggan tidak valid. Silakan masuk kembali.");
     }
 
     const bookingId = new URLSearchParams(window.location.search).get("bookingId");
-    const booking = window.DioFidBookingStore.loadBookings()
-      .find((item) => item.id === bookingId && item.customerEmail === session.email);
+    const booking = (await window.DioFidBookingStore.loadBookings())
+      .find((item) => item.id === bookingId);
     if (!booking) throw new Error("Pemesanan tidak ditemukan untuk akun ini.");
 
     const settings = window.DioFidPaymentStore.loadSettings();
@@ -99,7 +99,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     renderInstructions(selectedMethod);
 
-    form.addEventListener("submit", (event) => {
+    form.addEventListener("submit", async (event) => {
       event.preventDefault();
       message.classList.remove("is-error");
       try {
@@ -107,7 +107,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!availableMethods.includes(selected)) {
           throw new Error("Pilih metode pembayaran yang tersedia.");
         }
-        window.DioFidBookingStore.setPaymentMethod(booking.id, selected);
+        await window.DioFidBookingStore.setPaymentMethod(booking.id, selected);
         message.textContent = `Metode ${selected === "qris" ? "QRIS" : "transfer bank"} tersimpan. Silakan lakukan pembayaran sesuai instruksi di atas.`;
         proofLink.href = `bukti-reservasi.html?bookingId=${encodeURIComponent(booking.id)}`;
         proofLink.hidden = false;

@@ -226,18 +226,25 @@ try {
     }
 
     if ($action === 'bookings' && $method === 'GET') {
-        require_role('admin');
-        $statement = $pdo->query(
+        $user = current_user();
+        if (!$user) respond(['error' => 'Sesi tidak valid atau akses tidak diizinkan.'], 401);
+        $customerFilter = $user['role'] === 'admin' ? '' : ' WHERE p.user_id = ?';
+        $statement = $pdo->prepare(
             'SELECT p.id, p.lapangan_id, l.nama_lapangan AS field_name,
                     u.nama AS customer_name, u.email AS customer_email,
                     p.tanggal_pemesanan AS booking_date, p.jam_mulai AS start_time,
+                    p.jam_selesai AS end_time,
                     p.durasi AS duration_hours, p.total_harga AS total_harga,
-                    p.status_pemesanan, p.created_at
+                    p.status_pemesanan, p.created_at,
+                    (SELECT metode_pembayaran FROM pembayaran
+                     WHERE pemesanan_id = p.id ORDER BY id DESC LIMIT 1) AS payment_method
              FROM pemesanan p
              JOIN lapangan l ON l.id=p.lapangan_id
              JOIN users u ON u.id=p.user_id
+             ' . $customerFilter . '
              ORDER BY p.created_at DESC'
         );
+        $statement->execute($user['role'] === 'admin' ? [] : [$user['id']]);
         $bookings = [];
         foreach ($statement->fetchAll() as $row) {
             $bookings[] = [
@@ -248,9 +255,11 @@ try {
                 'customerEmail' => $row['customer_email'],
                 'date' => $row['booking_date'],
                 'time' => substr($row['start_time'], 0, 5),
+                'endTime' => substr($row['end_time'], 0, 5),
                 'duration' => (int) $row['duration_hours'],
                 'price' => (float) $row['total_harga'],
                 'status' => app_status($row['status_pemesanan']),
+                'paymentMethod' => $row['payment_method'],
                 'createdAt' => $row['created_at'],
             ];
         }
@@ -270,7 +279,7 @@ try {
             respond(['error' => 'Tanggal, jam, atau durasi pemesanan tidak valid.'], 422);
         }
         $pdo->beginTransaction();
-        $field = $pdo->prepare("SELECT harga_per_jam FROM lapangan WHERE id=? AND status='Aktif' FOR UPDATE");
+        $field = $pdo->prepare("SELECT nama_lapangan, harga_per_jam FROM lapangan WHERE id=? AND status='Aktif' FOR UPDATE");
         $field->execute([$fieldId]);
         $lapangan = $field->fetch();
         if (!$lapangan) {
@@ -344,11 +353,41 @@ try {
         $bookingId = $pdo->lastInsertId();
         $pdo->commit();
         respond(['booking' => [
-            'id' => (string) $bookingId, 'fieldId' => (string) $fieldId, 'fieldName' => '',
+            'id' => (string) $bookingId, 'fieldId' => (string) $fieldId, 'fieldName' => $lapangan['nama_lapangan'],
             'customerName' => $user['name'], 'customerEmail' => $user['email'],
-            'date' => $date, 'time' => $time, 'duration' => (int) $duration,
+            'date' => $date, 'time' => $time, 'endTime' => substr($endTime, 0, 5),
+            'duration' => (int) $duration,
             'price' => $total, 'status' => 'pending', 'createdAt' => date('Y-m-d H:i:s'),
         ]], 201);
+    }
+
+    if ($action === 'payment-method' && $method === 'POST') {
+        $user = require_role('user');
+        $bookingId = $data['bookingId'] ?? null;
+        $paymentMethod = $data['paymentMethod'] ?? '';
+        if (!valid_id($bookingId) || !in_array($paymentMethod, ['qris', 'transfer'], true)) {
+            respond(['error' => 'Pemesanan atau metode pembayaran tidak valid.'], 422);
+        }
+
+        $booking = $pdo->prepare('SELECT id, total_harga FROM pemesanan WHERE id=? AND user_id=?');
+        $booking->execute([$bookingId, $user['id']]);
+        $record = $booking->fetch();
+        if (!$record) respond(['error' => 'Pemesanan tidak ditemukan untuk akun ini.'], 404);
+
+        $payment = $pdo->prepare('SELECT id FROM pembayaran WHERE pemesanan_id=? ORDER BY id DESC LIMIT 1');
+        $payment->execute([$bookingId]);
+        $paymentId = $payment->fetchColumn();
+        if ($paymentId !== false) {
+            $savePayment = $pdo->prepare('UPDATE pembayaran SET metode_pembayaran=? WHERE id=?');
+            $savePayment->execute([$paymentMethod, $paymentId]);
+        } else {
+            $savePayment = $pdo->prepare(
+                "INSERT INTO pembayaran (pemesanan_id, metode_pembayaran, jumlah_pembayaran, status_pembayaran)
+                 VALUES (?, ?, ?, 'Menunggu')"
+            );
+            $savePayment->execute([$bookingId, $paymentMethod, $record['total_harga']]);
+        }
+        respond(['success' => true]);
     }
 
     if ($action === 'bookings' && $method === 'PUT') {

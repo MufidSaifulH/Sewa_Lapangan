@@ -25,7 +25,7 @@ Aplikasi memakai PHP 8.1 atau lebih baru, MySQL 8.0.16 atau lebih baru, serta ek
    & "C:\xampp\php\php.exe" -S 127.0.0.1:8000
    ```
 
-   Koneksi bawaan memakai MySQL `127.0.0.1`, database `sewa_lapangan`, user `root`, dan kata sandi kosong. Atur environment variable `DB_HOST`, `DB_NAME`, `DB_USER`, dan `DB_PASSWORD` sebelum server dijalankan jika konfigurasi MySQL berbeda. Buka **`http://127.0.0.1:8000/`**, bukan alamat port 5500.
+   Koneksi bawaan memakai MySQL `127.0.0.1`, database `sewa_lapangan`, user `root`, dan kata sandi kosong. Atur environment variable `DB_HOST`, `DB_NAME`, `DB_USER`, dan `DB_PASSWORD` sebelum server dijalankan jika konfigurasi MySQL berbeda. Buka **`http://127.0.0.1:8000/`**, bukan alamat port 5500. Jalankan perintah dari folder proyek ini; `http://localhost/Sewa_Lapangan/` bisa menunjuk ke salinan lain di document root Laragon/XAMPP.
 
 3. Buat akun administrator satu kali dari terminal lain. Ganti nilainya sendiri; kata sandi minimal 12 karakter dan tidak disimpan di source code:
 
@@ -42,9 +42,24 @@ Aplikasi memakai PHP 8.1 atau lebih baru, MySQL 8.0.16 atau lebih baru, serta ek
 
 Data akun, lapangan, jadwal, ketersediaan, pemesanan, pembayaran, dan pemeliharaan dibaca dan ditulis melalui `api/index.php` ke delapan tabel sesuai BAB 4 laporan: `users`, `lapangan`, `jam_operasional`, `jadwal_lapangan`, `ketersediaan`, `pemesanan`, `pembayaran`, dan `pemeliharaan`. Kata sandi disimpan menggunakan `password_hash`; autentikasi dan role divalidasi di server, sedangkan sesi login menggunakan cookie sesi PHP (bukan penyimpanan browser).
 
+Metode QRIS dan rekening yang diatur dari menu admin saat ini tersimpan di penyimpanan browser. Atur metode pembayaran dari browser yang sama dengan yang dipakai pelanggan; metode yang belum diisi tidak akan ditampilkan.
+
 Jika database lama masih memakai tabel `fields`, `bookings`, atau `payment_settings`, impor ulang `sewa_lapangan.sql` setelah mencadangkan data lama. Skrip menggunakan tabel berbahasa Indonesia sesuai laporan dan tidak menggunakan tabel pengaturan pembayaran terpisah.
 
 Konfigurasi database diambil dari environment variable `DB_HOST`, `DB_NAME`, `DB_USER`, dan `DB_PASSWORD`. Jangan menaruh kredensial database di file yang dipublikasikan. Untuk deployment, gunakan web server PHP dan HTTPS.
+
+## Sinkronisasi dengan Laragon
+
+Folder kerja utama adalah folder proyek ini. Jika Laragon menyajikannya melalui `http://localhost/Sewa_Lapangan/`, salin perubahan satu arah dari folder proyek ke `C:\laragon\www\Sewa_Lapangan` dari PowerShell:
+
+```powershell
+$source = "C:\Users\DELL LATITUDE 7420\Documents\Pemrograman_Web\Project-PPW2\Sewa_Lapangan"
+$destination = "C:\laragon\www\Sewa_Lapangan"
+robocopy $source $destination /E /IS /IT /COPY:DAT /R:2 /W:1 /XD .git
+if ($LASTEXITCODE -ge 8) { throw "Sinkronisasi gagal; periksa output robocopy." }
+```
+
+Perintah ini memperbarui/menyalin file dan tidak menghapus file yang hanya ada di folder tujuan. Edit hanya folder sumber agar perubahan tidak saling menimpa. Setelah sinkronisasi, muat ulang browser dengan `Ctrl+F5`.
 
 
 ## Struktur
