@@ -81,7 +81,7 @@
       titleRow.append(createElement("span", `field-status${field.active ? " is-active" : ""}`, field.active ? "Aktif" : "Nonaktif"));
       details.append(titleRow);
       details.append(createElement("p", "", `${field.sport} · ${field.type}`));
-      details.append(createElement("p", "", `${formatPrice(field.price)} per jam · ${field.openTime}–${field.closeTime}`));
+      details.append(createElement("p", "", `${formatPrice(field.price)} per jam`));
       details.append(createElement("p", "admin-field-description", field.description));
 
       const actions = createElement("div", "admin-field-actions");
@@ -138,8 +138,6 @@
       form.elements.type.value = field.type;
       form.elements.facilities.value = field.facilities;
       form.elements.price.value = String(field.price);
-      form.elements.openTime.value = field.openTime;
-      form.elements.closeTime.value = field.closeTime;
       form.elements.description.value = field.description;
       form.elements.active.value = String(field.active);
       submitButton.textContent = "Simpan Perubahan";
@@ -176,15 +174,9 @@
       const price = Number(data.get("price"));
       const existing = fields.find((field) => field.id === id);
       const photoFile = form.elements.photo.files[0];
-      const openTime = String(data.get("openTime"));
-      const closeTime = String(data.get("closeTime"));
 
       if (!Number.isFinite(price) || price <= 0) {
         showFormMessage("Harga harus lebih besar dari 0.", true);
-        return;
-      }
-      if (!/^\d{2}:\d{2}$/.test(openTime) || !/^\d{2}:\d{2}$/.test(closeTime) || closeTime <= openTime) {
-        showFormMessage("Jam tutup harus setelah jam buka.", true);
         return;
       }
       if (fields.some((field) => field.id !== id && field.name.toLocaleLowerCase("id-ID") === name.toLocaleLowerCase("id-ID"))) {
@@ -209,8 +201,6 @@
           type,
           facilities: String(data.get("facilities") || "").trim(),
           price,
-          openTime,
-          closeTime,
           description: String(data.get("description") || "").trim(),
           photo,
           active: data.get("active") === "true"

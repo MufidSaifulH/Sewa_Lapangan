@@ -17,10 +17,7 @@ if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($passwo
 }
 
 try {
-    $statement = database()->prepare(
-        "INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, 'admin')"
-    );
-    $statement->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT)]);
+    insert_user($name, $email, password_hash($password, PASSWORD_DEFAULT), 'admin');
     fwrite(STDOUT, "Akun admin berhasil dibuat untuk {$email}.\n");
 } catch (PDOException $error) {
     if ($error->getCode() === '23000') {

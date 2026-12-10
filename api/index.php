@@ -13,6 +13,33 @@ $action = $_GET['action'] ?? '';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $data = request_data();
 
+function report_status(string $status): string
+{
+    return match ($status) {
+        'confirmed' => 'Disetujui',
+        'cancelled' => 'Dibatalkan',
+        'rejected' => 'Ditolak',
+        default => 'Menunggu konfirmasi',
+    };
+}
+
+function app_status(string $status): string
+{
+    return match ($status) {
+        'Disetujui', 'Berhasil' => 'confirmed',
+        'Dibatalkan' => 'cancelled',
+        'Ditolak' => 'rejected',
+        default => 'pending',
+    };
+}
+
+function hari_indo(string $date): string
+{
+    $days = ['Sunday' => 'Minggu', 'Monday' => 'Senin', 'Tuesday' => 'Selasa',
+        'Wednesday' => 'Rabu', 'Thursday' => 'Kamis', 'Friday' => 'Jumat', 'Saturday' => 'Sabtu'];
+    return $days[date('l', strtotime($date))] ?? 'Senin';
+}
+
 try {
     $pdo = database();
 
@@ -21,26 +48,16 @@ try {
     }
 
     if ($action === 'register' && $method === 'POST') {
-        $name = trim((string) ($data['name'] ?? ''));
+        $nama = trim((string) ($data['name'] ?? ''));
         $email = strtolower(trim((string) ($data['email'] ?? '')));
         $password = (string) ($data['password'] ?? '');
-        if (mb_strlen($name) < 2 || mb_strlen($name) > 100
-            || !filter_var($email, FILTER_VALIDATE_EMAIL)
-            || mb_strlen($email) > 254
+        if (mb_strlen($nama) < 2 || mb_strlen($nama) > 100
+            || !filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 100
             || strlen($password) < 8) {
             respond(['error' => 'Periksa nama, email, dan kata sandi (minimal 8 karakter).'], 422);
         }
-
-        $statement = $pdo->prepare(
-            "INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, 'user')"
-        );
-        $statement->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT)]);
-        $user = [
-            'id' => (string) $pdo->lastInsertId(),
-            'name' => $name,
-            'email' => $email,
-            'role' => 'user',
-        ];
+        $id = insert_user($nama, $email, password_hash($password, PASSWORD_DEFAULT), 'user');
+        $user = ['id' => $id, 'name' => $nama, 'email' => $email, 'role' => 'user'];
         session_regenerate_id(true);
         $_SESSION['user'] = $user;
         respond(['user' => $user], 201);
@@ -49,21 +66,17 @@ try {
     if ($action === 'login' && $method === 'POST') {
         $email = strtolower(trim((string) ($data['email'] ?? '')));
         $password = (string) ($data['password'] ?? '');
+        $schema = user_schema();
         $statement = $pdo->prepare(
-            'SELECT id, name, email, password_hash, role FROM users WHERE email = ? AND is_active = 1'
+            'SELECT id, `' . $schema['name'] . '` AS nama, email, `' . $schema['password'] . '` AS password, role FROM users WHERE email = ? AND `' . $schema['active'] . '` = 1'
         );
         $statement->execute([$email]);
         $record = $statement->fetch();
-        if (!$record || !password_verify($password, $record['password_hash'])) {
+        if (!$record || !password_verify($password, $record['password'])) {
             respond(['error' => 'Email atau kata sandi tidak sesuai.'], 401);
         }
-
-        $user = [
-            'id' => (string) $record['id'],
-            'name' => $record['name'],
-            'email' => $record['email'],
-            'role' => $record['role'],
-        ];
+        $role = $record['role'] === 'admin' ? 'admin' : 'user';
+        $user = ['id' => (string) $record['id'], 'name' => $record['nama'], 'email' => $record['email'], 'role' => $role];
         session_regenerate_id(true);
         $_SESSION['user'] = $user;
         respond(['user' => $user]);
@@ -71,10 +84,6 @@ try {
 
     if ($action === 'logout' && $method === 'POST') {
         $_SESSION = [];
-        if (ini_get('session.use_cookies')) {
-            $params = session_get_cookie_params();
-            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
-        }
         session_destroy();
         respond(['success' => true]);
     }
@@ -82,11 +91,27 @@ try {
     if ($action === 'fields' && $method === 'GET') {
         $user = current_user();
         $statement = $pdo->query(
-            'SELECT id, name, sport, surface_type, facilities, hourly_rate, open_time, close_time, description, photo_data, is_active FROM fields'
-            . (!$user || $user['role'] !== 'admin' ? ' WHERE is_active = 1' : '')
+            "SELECT id, nama_lapangan, jenis_olahraga, deskripsi, harga_per_jam, lokasi, fasilitas, foto, status FROM lapangan"
+            . (!$user || $user['role'] !== 'admin' ? " WHERE status = 'Aktif'" : '')
             . ' ORDER BY id'
         );
-        respond(['fields' => array_map('field_from_row', $statement->fetchAll())]);
+        $fields = [];
+        foreach ($statement->fetchAll() as $row) {
+            $fields[] = [
+                'id' => (string) $row['id'],
+                'name' => $row['nama_lapangan'],
+                'sport' => $row['jenis_olahraga'],
+                'type' => 'Lapangan olahraga',
+                'facilities' => $row['fasilitas'] ?? '',
+                'price' => (float) $row['harga_per_jam'],
+                'openTime' => '08:00',
+                'closeTime' => '22:00',
+                'description' => $row['deskripsi'] ?? '',
+                'photo' => $row['foto'] ? '/' . ltrim($row['foto'], '/') : '',
+                'active' => $row['status'] === 'Aktif',
+            ];
+        }
+        respond(['fields' => $fields]);
     }
 
     if ($action === 'fields' && $method === 'POST') {
@@ -94,134 +119,63 @@ try {
         $id = $data['id'] ?? null;
         $name = trim((string) ($data['name'] ?? ''));
         $sport = trim((string) ($data['sport'] ?? ''));
-        $surface = trim((string) ($data['type'] ?? ''));
         $facilities = trim((string) ($data['facilities'] ?? ''));
         $price = filter_var($data['price'] ?? null, FILTER_VALIDATE_FLOAT);
-        $open = (string) ($data['openTime'] ?? '');
-        $close = (string) ($data['closeTime'] ?? '');
         $description = trim((string) ($data['description'] ?? ''));
         $photo = (string) ($data['photo'] ?? '');
-        $activeValue = $data['active'] ?? null;
-        $active = $activeValue === true ? 1 : 0;
-        if (($id !== null && !valid_id($id))
-            || $name === '' || mb_strlen($name) > 80
-            || $sport === '' || mb_strlen($sport) > 50
-            || $surface === '' || mb_strlen($surface) > 80
-            || mb_strlen($facilities) > 200
-            || $price === false || $price <= 0
-            || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $open)
-            || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $close)
-            || $close <= $open
-            || $description === '' || mb_strlen($description) > 300
-            || !is_bool($activeValue)
-            || ($photo !== '' && !preg_match('/^data:image\/(?:jpeg|png|gif|webp);base64,[A-Za-z0-9+\/=]+$/', $photo))
-            || strlen($photo) > 1500000) {
-            respond(['error' => 'Data lapangan tidak valid. Periksa kembali isian dan foto (maksimal 1 MB).'], 422);
+        $active = ($data['active'] ?? null) === true;
+        if (!($id === null || valid_id($id)) || $name === '' || mb_strlen($name) > 100
+            || $sport === '' || mb_strlen($sport) > 50 || mb_strlen($facilities) > 65535
+            || $price === false || $price <= 0 || mb_strlen($description) > 65535
+            || !is_bool($data['active'] ?? null)
+            || mb_strlen($photo) > 1500000) {
+            respond(['error' => 'Data lapangan tidak valid.'], 422);
         }
-
+        if (str_starts_with($photo, 'data:image/')) {
+            if (!preg_match('/^data:image\/(?:jpeg|png|gif|webp);base64,([A-Za-z0-9+\/=]+)$/', $photo, $matches)) {
+                respond(['error' => 'Format foto lapangan tidak didukung.'], 422);
+            }
+            $binary = base64_decode($matches[1], true);
+            if ($binary === false || strlen($binary) > 1024 * 1024) {
+                respond(['error' => 'Ukuran foto lapangan maksimal 1 MB.'], 422);
+            }
+            $uploadDirectory = dirname(__DIR__) . '/assets/uploads';
+            if (!is_dir($uploadDirectory) && !mkdir($uploadDirectory, 0775, true)) {
+                respond(['error' => 'Folder penyimpanan foto tidak dapat dibuat.'], 500);
+            }
+            $extension = match (true) {
+                str_starts_with($photo, 'data:image/png') => 'png',
+                str_starts_with($photo, 'data:image/gif') => 'gif',
+                str_starts_with($photo, 'data:image/webp') => 'webp',
+                default => 'jpg',
+            };
+            $filename = 'lapangan-' . bin2hex(random_bytes(8)) . '.' . $extension;
+            if (!file_put_contents($uploadDirectory . '/' . $filename, $binary)) {
+                respond(['error' => 'Foto lapangan tidak dapat disimpan.'], 500);
+            }
+            $photo = 'assets/uploads/' . $filename;
+        }
+        $status = $active ? 'Aktif' : 'Nonaktif';
         if ($id === null) {
             $statement = $pdo->prepare(
-                'INSERT INTO fields (name, sport, surface_type, facilities, hourly_rate, open_time, close_time, description, photo_data, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO lapangan (nama_lapangan, jenis_olahraga, deskripsi, harga_per_jam, lokasi, fasilitas, foto, status) VALUES (?, ?, ?, ?, NULL, ?, ?, ?)'
             );
-            $statement->execute([$name, $sport, $surface, $facilities, $price, $open, $close, $description, $photo ?: null, $active]);
-            $id = $pdo->lastInsertId();
+            $statement->execute([$name, $sport, $description, $price, $facilities, $photo ?: null, $status]);
         } else {
             $statement = $pdo->prepare(
-                'UPDATE fields SET name = ?, sport = ?, surface_type = ?, facilities = ?, hourly_rate = ?, open_time = ?, close_time = ?, description = ?, photo_data = ?, is_active = ? WHERE id = ?'
+                'UPDATE lapangan SET nama_lapangan=?, jenis_olahraga=?, deskripsi=?, harga_per_jam=?, fasilitas=?, foto=?, status=? WHERE id=?'
             );
-            $statement->execute([$name, $sport, $surface, $facilities, $price, $open, $close, $description, $photo ?: null, $active, $id]);
-            if ($statement->rowCount() === 0) {
-                $exists = $pdo->prepare('SELECT id FROM fields WHERE id = ?');
-                $exists->execute([$id]);
-                if (!$exists->fetch()) {
-                    respond(['error' => 'Lapangan tidak ditemukan.'], 404);
-                }
-            }
+            $statement->execute([$name, $sport, $description, $price, $facilities, $photo ?: null, $status, $id]);
         }
-        $statement = $pdo->prepare(
-            'SELECT id, name, sport, surface_type, facilities, hourly_rate, open_time, close_time, description, photo_data, is_active FROM fields WHERE id = ?'
-        );
-        $statement->execute([$id]);
-        respond(['field' => field_from_row($statement->fetch())]);
+        respond(['success' => true]);
     }
 
     if ($action === 'fields' && $method === 'DELETE') {
         require_role('admin');
         $id = $data['id'] ?? null;
-        if (!valid_id($id)) {
-            respond(['error' => 'ID lapangan tidak valid.'], 422);
-        }
-        $statement = $pdo->prepare('DELETE FROM fields WHERE id = ?');
+        if (!valid_id($id)) respond(['error' => 'ID lapangan tidak valid.'], 422);
+        $statement = $pdo->prepare('DELETE FROM lapangan WHERE id = ?');
         $statement->execute([$id]);
-        if ($statement->rowCount() === 0) {
-            respond(['error' => 'Lapangan tidak ditemukan.'], 404);
-        }
-        respond(['success' => true]);
-    }
-
-    if ($action === 'payment-settings' && $method === 'GET') {
-        $statement = $pdo->query(
-            'SELECT qris_image, bank_name, account_number, account_holder FROM payment_settings WHERE id = 1'
-        );
-        $settings = $statement->fetch();
-        if (!$settings) {
-            respond(['error' => 'Pengaturan pembayaran belum tersedia. Impor ulang sewa_lapangan.sql.'], 500);
-        }
-        respond(['settings' => [
-            'qrisImage' => $settings['qris_image'] ?? '',
-            'bankName' => $settings['bank_name'],
-            'accountNumber' => $settings['account_number'],
-            'accountHolder' => $settings['account_holder'],
-        ]]);
-    }
-
-    if ($action === 'payment-settings' && $method === 'POST') {
-        require_role('admin');
-        $qrisImage = $data['qrisImage'] ?? '';
-        $removeQris = $data['removeQris'] ?? false;
-        $bankName = trim((string) ($data['bankName'] ?? ''));
-        $accountNumber = trim((string) ($data['accountNumber'] ?? ''));
-        $accountHolder = trim((string) ($data['accountHolder'] ?? ''));
-
-        if (!is_string($qrisImage) || !is_bool($removeQris)
-            || mb_strlen($bankName) > 80
-            || mb_strlen($accountNumber) > 50
-            || mb_strlen($accountHolder) > 100) {
-            respond(['error' => 'Data pembayaran tidak valid. Periksa kembali isian.'], 422);
-        }
-        $hasBankDetails = $bankName !== '' || $accountNumber !== '' || $accountHolder !== '';
-        if ($hasBankDetails && ($bankName === '' || $accountNumber === '' || $accountHolder === '')) {
-            respond(['error' => 'Isi nama bank, nomor rekening, dan nama pemilik secara lengkap.'], 422);
-        }
-        if ($qrisImage !== '') {
-            if (!preg_match('/^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+\/=]+)$/', $qrisImage, $matches)) {
-                respond(['error' => 'File QRIS harus berupa gambar JPEG, PNG, atau WebP.'], 422);
-            }
-            $decodedImage = base64_decode($matches[1], true);
-            if ($decodedImage === false || strlen($decodedImage) > 2 * 1024 * 1024) {
-                respond(['error' => 'Ukuran gambar QRIS maksimal 2 MB.'], 422);
-            }
-        }
-
-        $statement = $pdo->prepare(
-            'SELECT qris_image FROM payment_settings WHERE id = 1'
-        );
-        $statement->execute();
-        $savedSettings = $statement->fetch();
-        if (!$savedSettings) {
-            respond(['error' => 'Tabel pengaturan pembayaran belum tersedia. Impor ulang sewa_lapangan.sql.'], 500);
-        }
-
-        $savedQris = $removeQris ? null : ($qrisImage !== '' ? $qrisImage : $savedSettings['qris_image']);
-        $statement = $pdo->prepare(
-            'UPDATE payment_settings SET qris_image = ?, bank_name = ?, account_number = ?, account_holder = ? WHERE id = 1'
-        );
-        $statement->execute([
-            $savedQris,
-            $bankName,
-            $accountNumber,
-            $accountHolder,
-        ]);
         respond(['success' => true]);
     }
 
@@ -232,39 +186,41 @@ try {
         if (!valid_id($fieldId) || !$dateObject || $dateObject->format('Y-m-d') !== $date) {
             respond(['error' => 'Lapangan atau tanggal tidak valid.'], 422);
         }
-        $statement = $pdo->prepare('SELECT open_time, close_time FROM fields WHERE id = ? AND is_active = 1');
-        $statement->execute([$fieldId]);
-        $field = $statement->fetch();
-        if (!$field) {
-            respond(['error' => 'Lapangan tidak ditemukan atau sedang tidak tersedia.'], 404);
+        $field = $pdo->prepare("SELECT id, harga_per_jam FROM lapangan WHERE id=? AND status='Aktif'");
+        $field->execute([$fieldId]);
+        $lapangan = $field->fetch();
+        if (!$lapangan) respond(['error' => 'Lapangan tidak ditemukan atau sedang tidak tersedia.'], 404);
+
+        $hari = hari_indo($date);
+        $operasional = $pdo->prepare('SELECT id, jam_buka, jam_tutup FROM jam_operasional WHERE hari=? AND status=1');
+        $operasional->execute([$hari]);
+        $jam = $operasional->fetch();
+        if (!$jam) {
+            $jam = ['id' => null, 'jam_buka' => '08:00:00', 'jam_tutup' => '22:00:00'];
         }
 
-        $statement = $pdo->prepare(
-            "SELECT start_time, duration_hours FROM bookings WHERE field_id = ? AND booking_date = ? AND status <> 'cancelled'"
-        );
-        $statement->execute([$fieldId, $date]);
-        $booked = [];
-        foreach ($statement->fetchAll() as $booking) {
-            $start = (int) substr($booking['start_time'], 0, 2) * 60 + (int) substr($booking['start_time'], 3, 2);
-            for ($offset = 0; $offset < (int) $booking['duration_hours']; $offset++) {
-                $booked[$start + $offset * 60] = true;
-            }
-        }
-
-        $open = (int) substr($field['open_time'], 0, 2) * 60 + (int) substr($field['open_time'], 3, 2);
-        $close = (int) substr($field['close_time'], 0, 2) * 60 + (int) substr($field['close_time'], 3, 2);
+        $open = (int) substr($jam['jam_buka'], 0, 2) * 60;
+        $close = (int) substr($jam['jam_tutup'], 0, 2) * 60;
         $today = date('Y-m-d');
-        $currentMinutes = (int) date('H') * 60 + (int) date('i');
+        $current = (int) date('H') * 60 + (int) date('i');
+
+        $booked = $pdo->prepare(
+            "SELECT jam_mulai, jam_selesai FROM pemesanan WHERE lapangan_id=? AND tanggal_pemesanan=? AND status_pemesanan <> 'Dibatalkan'"
+        );
+        $booked->execute([$fieldId, $date]);
+        $occupied = [];
+        foreach ($booked->fetchAll() as $row) {
+            $start = (int) substr($row['jam_mulai'], 0, 2) * 60 + (int) substr($row['jam_mulai'], 3, 2);
+            $end = (int) substr($row['jam_selesai'], 0, 2) * 60 + (int) substr($row['jam_selesai'], 3, 2);
+            for ($m = $start; $m < $end; $m += 60) $occupied[$m] = true;
+        }
         $slots = [];
-        for ($minutes = $open; $minutes + 60 <= $close; $minutes += 60) {
-            $time = sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
-            $expired = $date < $today || ($date === $today && $minutes <= $currentMinutes);
-            $occupied = isset($booked[$minutes]);
-            $slots[] = [
-                'time' => $time,
-                'available' => !$expired && !$occupied,
-                'reason' => $expired ? 'sudah lewat' : ($occupied ? 'sudah dipesan' : ''),
-            ];
+        for ($m = $open; $m + 60 <= $close; $m += 60) {
+            $time = sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
+            $expired = $date < $today || ($date === $today && $m <= $current);
+            $busy = isset($occupied[$m]);
+            $slots[] = ['time' => $time, 'available' => !$expired && !$busy,
+                'reason' => $expired ? 'sudah lewat' : ($busy ? 'sudah dipesan' : '')];
         }
         respond(['slots' => $slots]);
     }
@@ -272,9 +228,33 @@ try {
     if ($action === 'bookings' && $method === 'GET') {
         require_role('admin');
         $statement = $pdo->query(
-            'SELECT b.id, b.field_id, f.name AS field_name, u.name AS customer_name, u.email AS customer_email, b.booking_date, b.start_time, b.duration_hours, b.hourly_rate_snapshot, b.status, b.created_at FROM bookings b JOIN fields f ON f.id = b.field_id JOIN users u ON u.id = b.user_id ORDER BY b.created_at DESC'
+            'SELECT p.id, p.lapangan_id, l.nama_lapangan AS field_name,
+                    u.nama AS customer_name, u.email AS customer_email,
+                    p.tanggal_pemesanan AS booking_date, p.jam_mulai AS start_time,
+                    p.durasi AS duration_hours, p.total_harga AS total_harga,
+                    p.status_pemesanan, p.created_at
+             FROM pemesanan p
+             JOIN lapangan l ON l.id=p.lapangan_id
+             JOIN users u ON u.id=p.user_id
+             ORDER BY p.created_at DESC'
         );
-        respond(['bookings' => array_map('booking_from_row', $statement->fetchAll())]);
+        $bookings = [];
+        foreach ($statement->fetchAll() as $row) {
+            $bookings[] = [
+                'id' => (string) $row['id'],
+                'fieldId' => (string) $row['lapangan_id'],
+                'fieldName' => $row['field_name'],
+                'customerName' => $row['customer_name'],
+                'customerEmail' => $row['customer_email'],
+                'date' => $row['booking_date'],
+                'time' => substr($row['start_time'], 0, 5),
+                'duration' => (int) $row['duration_hours'],
+                'price' => (float) $row['total_harga'],
+                'status' => app_status($row['status_pemesanan']),
+                'createdAt' => $row['created_at'],
+            ];
+        }
+        respond(['bookings' => $bookings]);
     }
 
     if ($action === 'bookings' && $method === 'POST') {
@@ -284,64 +264,90 @@ try {
         $time = (string) ($data['time'] ?? '');
         $duration = filter_var($data['duration'] ?? 1, FILTER_VALIDATE_INT);
         $dateObject = DateTime::createFromFormat('!Y-m-d', $date);
-        if (!valid_id($fieldId)
-            || !$dateObject || $dateObject->format('Y-m-d') !== $date
-            || $date < date('Y-m-d')
-            || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $time)
+        if (!valid_id($fieldId) || !$dateObject || $dateObject->format('Y-m-d') !== $date
+            || $date < date('Y-m-d') || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $time)
             || $duration === false || $duration < 1 || $duration > 4) {
             respond(['error' => 'Tanggal, jam, atau durasi pemesanan tidak valid.'], 422);
         }
-
-        $startMinutes = (int) substr($time, 0, 2) * 60 + (int) substr($time, 3, 2);
-        $endTime = sprintf('%02d:%02d:00', intdiv($startMinutes + $duration * 60, 60), ($startMinutes + $duration * 60) % 60);
         $pdo->beginTransaction();
-        $fieldStatement = $pdo->prepare('SELECT hourly_rate, open_time, close_time FROM fields WHERE id = ? AND is_active = 1 FOR UPDATE');
-        $fieldStatement->execute([$fieldId]);
-        $field = $fieldStatement->fetch();
-        if (!$field) {
+        $field = $pdo->prepare("SELECT harga_per_jam FROM lapangan WHERE id=? AND status='Aktif' FOR UPDATE");
+        $field->execute([$fieldId]);
+        $lapangan = $field->fetch();
+        if (!$lapangan) {
             $pdo->rollBack();
-            respond(['error' => 'Lapangan tidak tersedia. Silakan muat ulang halaman.'], 404);
+            respond(['error' => 'Lapangan tidak tersedia.'], 404);
         }
-
-        $open = substr($field['open_time'], 0, 5);
-        $openMinutes = (int) substr($open, 0, 2) * 60 + (int) substr($open, 3, 2);
-        if ($time < $open || $endTime > $field['close_time']
-            || ($startMinutes - $openMinutes) % 60 !== 0) {
+        $start = (int) substr($time, 0, 2) * 60 + (int) substr($time, 3, 2);
+        $endMinutes = $start + (int) $duration * 60;
+        $endTime = sprintf('%02d:%02d:00', intdiv($endMinutes, 60), $endMinutes % 60);
+        $hari = hari_indo($date);
+        $operasional = $pdo->prepare('SELECT id, jam_buka, jam_tutup FROM jam_operasional WHERE hari=? AND status=1');
+        $operasional->execute([$hari]);
+        $jam = $operasional->fetch();
+        $jamBuka = $jam ? $jam['jam_buka'] : '08:00:00';
+        $jamTutup = $jam ? $jam['jam_tutup'] : '22:00:00';
+        if ($time < substr($jamBuka, 0, 5) || $endTime > $jamTutup) {
             $pdo->rollBack();
-            respond(['error' => 'Jam atau durasi berada di luar jam operasional lapangan.'], 422);
+            respond(['error' => 'Jam pemesanan berada di luar jam operasional.'], 422);
         }
-        if ($date === date('Y-m-d') && $startMinutes <= (int) date('H') * 60 + (int) date('i')) {
-            $pdo->rollBack();
-            respond(['error' => 'Jam tersebut sudah lewat. Pilih jam lain.'], 409);
-        }
-
         $conflict = $pdo->prepare(
-            "SELECT id FROM bookings WHERE field_id = ? AND booking_date = ? AND status <> 'cancelled' AND start_time < ? AND ADDTIME(start_time, SEC_TO_TIME(duration_hours * 3600)) > ? LIMIT 1"
+            "SELECT id FROM pemesanan WHERE lapangan_id=? AND tanggal_pemesanan=? AND status_pemesanan <> 'Dibatalkan'
+             AND jam_mulai < ? AND jam_selesai > ? LIMIT 1"
         );
         $conflict->execute([$fieldId, $date, $endTime, $time]);
         if ($conflict->fetch()) {
             $pdo->rollBack();
-            respond(['error' => 'Slot tersebut sudah dipesan. Pilih jam lain.'], 409);
+            respond(['error' => 'Slot tersebut sudah dipesan.'], 409);
         }
-
-        $insert = $pdo->prepare(
-            "INSERT INTO bookings (user_id, field_id, booking_date, start_time, duration_hours, hourly_rate_snapshot, status) VALUES (?, ?, ?, ?, ?, ?, 'pending')"
+        if (!$jam) {
+            $insertJam = $pdo->prepare('INSERT INTO jam_operasional (hari, jam_buka, jam_tutup, status) VALUES (?, ?, ?, 1)');
+            $insertJam->execute([$hari, $jamBuka, $jamTutup]);
+            $operasionalId = (int) $pdo->lastInsertId();
+        } else {
+            $operasionalId = (int) $jam['id'];
+        }
+        $jadwal = $pdo->prepare(
+            'SELECT id FROM jadwal_lapangan WHERE lapangan_id=? AND jam_operasional_id=? AND tanggal=?'
         );
-        $insert->execute([$user['id'], $fieldId, $date, $time, $duration, $field['hourly_rate']]);
+        $jadwal->execute([$fieldId, $operasionalId, $date]);
+        $jadwalRow = $jadwal->fetch();
+        if ($jadwalRow) {
+            $jadwalId = (int) $jadwalRow['id'];
+        } else {
+            $insertJadwal = $pdo->prepare(
+                'INSERT INTO jadwal_lapangan (lapangan_id, jam_operasional_id, tanggal, jam_mulai, jam_selesai, keterangan) VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $insertJadwal->execute([$fieldId, $operasionalId, $date, $jamBuka, $jamTutup, 'Jadwal pemesanan']);
+            $jadwalId = (int) $pdo->lastInsertId();
+        }
+        $ketersediaan = $pdo->prepare(
+            'SELECT id FROM ketersediaan WHERE jadwal_lapangan_id=? AND lapangan_id=? AND tanggal=?'
+        );
+        $ketersediaan->execute([$jadwalId, $fieldId, $date]);
+        $ketersediaanRow = $ketersediaan->fetch();
+        if ($ketersediaanRow) {
+            $ketersediaanId = (int) $ketersediaanRow['id'];
+        } else {
+            $insertKetersediaan = $pdo->prepare(
+                "INSERT INTO ketersediaan (jadwal_lapangan_id, lapangan_id, tanggal, status_ketersediaan) VALUES (?, ?, ?, 'Tersedia')"
+            );
+            $insertKetersediaan->execute([$jadwalId, $fieldId, $date]);
+            $ketersediaanId = (int) $pdo->lastInsertId();
+        }
+        $kode = 'PES-' . date('Ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(4)), 0, 8));
+        $total = (float) $lapangan['harga_per_jam'] * (int) $duration;
+        $insert = $pdo->prepare(
+            'INSERT INTO pemesanan (kode_pemesanan, user_id, lapangan_id, ketersediaan_id, tanggal_pemesanan, jam_mulai, jam_selesai, durasi, total_harga, status_pemesanan)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        $insert->execute([$kode, $user['id'], $fieldId, $ketersediaanId, $date, $time, $endTime, $duration, $total, 'Menunggu konfirmasi']);
         $bookingId = $pdo->lastInsertId();
         $pdo->commit();
         respond(['booking' => [
-            'id' => (string) $bookingId,
-            'fieldId' => (string) $fieldId,
-            'fieldName' => '',
-            'customerName' => $user['name'],
-            'customerEmail' => $user['email'],
-            'date' => $date,
-            'time' => $time,
-            'duration' => $duration,
-            'price' => (float) $field['hourly_rate'] * $duration,
-            'status' => 'pending',
-            'createdAt' => date('Y-m-d H:i:s'),
+            'id' => (string) $bookingId, 'fieldId' => (string) $fieldId, 'fieldName' => '',
+            'customerName' => $user['name'], 'customerEmail' => $user['email'],
+            'date' => $date, 'time' => $time, 'duration' => (int) $duration,
+            'price' => $total, 'status' => 'pending', 'createdAt' => date('Y-m-d H:i:s'),
         ]], 201);
     }
 
@@ -349,75 +355,40 @@ try {
         require_role('admin');
         $id = $data['id'] ?? null;
         $status = $data['status'] ?? '';
-        if (!valid_id($id) || !in_array($status, ['pending', 'confirmed', 'cancelled'], true)) {
+        if (!valid_id($id) || !in_array($status, ['pending', 'confirmed', 'cancelled', 'rejected'], true)) {
             respond(['error' => 'ID atau status pemesanan tidak valid.'], 422);
         }
-
-        $pdo->beginTransaction();
-        $statement = $pdo->prepare('SELECT field_id, booking_date, start_time, duration_hours FROM bookings WHERE id = ? FOR UPDATE');
-        $statement->execute([$id]);
-        $booking = $statement->fetch();
-        if (!$booking) {
-            $pdo->rollBack();
-            respond(['error' => 'Pemesanan tidak ditemukan.'], 404);
-        }
-        $lock = $pdo->prepare('SELECT id FROM fields WHERE id = ? FOR UPDATE');
-        $lock->execute([$booking['field_id']]);
-        if ($status !== 'cancelled') {
-            $conflict = $pdo->prepare(
-                "SELECT id FROM bookings WHERE field_id = ? AND booking_date = ? AND id <> ? AND status <> 'cancelled' AND start_time < ADDTIME(?, SEC_TO_TIME(? * 3600)) AND ADDTIME(start_time, SEC_TO_TIME(duration_hours * 3600)) > ? LIMIT 1"
-            );
-            $conflict->execute([
-                $booking['field_id'],
-                $booking['booking_date'],
-                $id,
-                $booking['start_time'],
-                $booking['duration_hours'],
-                $booking['start_time'],
-            ]);
-            if ($conflict->fetch()) {
-                $pdo->rollBack();
-                respond(['error' => 'Slot tersebut sudah digunakan pemesanan lain.'], 409);
-            }
-        }
-        $update = $pdo->prepare('UPDATE bookings SET status = ? WHERE id = ?');
-        $update->execute([$status, $id]);
-        $pdo->commit();
+        $statement = $pdo->prepare('UPDATE pemesanan SET status_pemesanan=? WHERE id=?');
+        $statement->execute([report_status($status), $id]);
+        if ($statement->rowCount() === 0) respond(['error' => 'Pemesanan tidak ditemukan.'], 404);
         respond(['success' => true]);
     }
 
     if ($action === 'customers' && $method === 'GET') {
         require_role('admin');
-        $statement = $pdo->query(
-            "SELECT id, name, email, created_at FROM users WHERE role = 'user' ORDER BY created_at DESC"
+        $schema = user_schema();
+        $statement = $pdo->prepare(
+            'SELECT id, `' . $schema['name'] . '` AS nama, email, created_at FROM users WHERE role=? ORDER BY created_at DESC'
         );
-        respond(['customers' => array_map(static function (array $row): array {
-            return [
-                'id' => (string) $row['id'],
-                'name' => $row['name'],
-                'email' => $row['email'],
-                'createdAt' => $row['created_at'],
-            ];
-        }, $statement->fetchAll())]);
+        $statement->execute([$schema['customer_role']]);
+        $customers = array_map(static fn(array $row): array => [
+            'id' => (string) $row['id'], 'name' => $row['nama'],
+            'email' => $row['email'], 'createdAt' => $row['created_at'],
+        ], $statement->fetchAll());
+        respond(['customers' => $customers]);
     }
 
     respond(['error' => 'Aksi tidak ditemukan.'], 404);
 } catch (PDOException $error) {
-    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) $pdo->rollBack();
     error_log($error->getMessage());
     if ($error->getCode() === '42S02') {
-        respond(['error' => 'Tabel database belum lengkap. Impor ulang sewa_lapangan.sql untuk menambahkan tabel pengaturan pembayaran.'], 500);
+        respond(['error' => 'Struktur tabel belum sesuai. Impor ulang sewa_lapangan.sql.'], 500);
     }
-    if ($error->getCode() === '23000') {
-        respond(['error' => 'Data tersebut sudah digunakan atau masih memiliki riwayat pemesanan.'], 409);
-    }
-    respond(['error' => 'Database tidak dapat memproses permintaan. Pastikan MySQL aktif dan konfigurasi database benar.'], 500);
+    if ($error->getCode() === '23000') respond(['error' => 'Data sudah digunakan atau masih memiliki riwayat terkait.'], 409);
+    respond(['error' => 'Database tidak dapat memproses permintaan.'], 500);
 } catch (Throwable $error) {
-    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) $pdo->rollBack();
     error_log($error->getMessage());
     respond(['error' => 'Permintaan tidak dapat diproses.'], 500);
 }
