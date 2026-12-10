@@ -50,14 +50,53 @@ function request_data(): array
     return $data;
 }
 
+function user_schema(): array
+{
+    static $schema = null;
+    if ($schema !== null) {
+        return $schema;
+    }
+
+    $columns = array_column(database()->query('SHOW COLUMNS FROM users')->fetchAll(), 'Field');
+    $legacy = !in_array('nama', $columns, true);
+    $schema = [
+        'name' => $legacy ? 'name' : 'nama',
+        'password' => $legacy ? 'password_hash' : 'password',
+        'active' => $legacy ? 'is_active' : 'status',
+        'customer_role' => $legacy ? 'user' : 'customer',
+        'has_phone' => in_array('no_telepon', $columns, true),
+    ];
+    return $schema;
+}
+
+function insert_user(string $name, string $email, string $passwordHash, string $role): string
+{
+    $schema = user_schema();
+    $columns = [$schema['name'], 'email', $schema['password'], 'role', $schema['active']];
+    $values = [$name, $email, $passwordHash, $role === 'admin' ? 'admin' : $schema['customer_role'], 1];
+    if ($schema['has_phone']) {
+        $columns[] = 'no_telepon';
+        $values[] = null;
+    }
+
+    $quotedColumns = array_map(static fn(string $column): string => '`' . $column . '`', $columns);
+    $statement = database()->prepare(
+        'INSERT INTO users (' . implode(', ', $quotedColumns) . ') VALUES (' .
+        implode(', ', array_fill(0, count($values), '?')) . ')'
+    );
+    $statement->execute($values);
+    return (string) database()->lastInsertId();
+}
+
 function current_user(): ?array
 {
     if (!isset($_SESSION['user']['id']) || !valid_id($_SESSION['user']['id'])) {
         return null;
     }
 
+    $schema = user_schema();
     $statement = database()->prepare(
-        'SELECT id, nama, email, role FROM users WHERE id = ? AND status = 1'
+        'SELECT id, `' . $schema['name'] . '` AS nama, email, role FROM users WHERE id = ? AND `' . $schema['active'] . '` = 1'
     );
     $statement->execute([$_SESSION['user']['id']]);
     $user = $statement->fetch();

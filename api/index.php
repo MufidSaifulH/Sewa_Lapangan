@@ -56,11 +56,8 @@ try {
             || strlen($password) < 8) {
             respond(['error' => 'Periksa nama, email, dan kata sandi (minimal 8 karakter).'], 422);
         }
-        $statement = $pdo->prepare(
-            "INSERT INTO users (nama, email, password, no_telepon, role, status) VALUES (?, ?, ?, NULL, 'customer', 1)"
-        );
-        $statement->execute([$nama, $email, password_hash($password, PASSWORD_DEFAULT)]);
-        $user = ['id' => (string) $pdo->lastInsertId(), 'name' => $nama, 'email' => $email, 'role' => 'user'];
+        $id = insert_user($nama, $email, password_hash($password, PASSWORD_DEFAULT), 'user');
+        $user = ['id' => $id, 'name' => $nama, 'email' => $email, 'role' => 'user'];
         session_regenerate_id(true);
         $_SESSION['user'] = $user;
         respond(['user' => $user], 201);
@@ -69,8 +66,9 @@ try {
     if ($action === 'login' && $method === 'POST') {
         $email = strtolower(trim((string) ($data['email'] ?? '')));
         $password = (string) ($data['password'] ?? '');
+        $schema = user_schema();
         $statement = $pdo->prepare(
-            'SELECT id, nama, email, password, role FROM users WHERE email = ? AND status = 1'
+            'SELECT id, `' . $schema['name'] . '` AS nama, email, `' . $schema['password'] . '` AS password, role FROM users WHERE email = ? AND `' . $schema['active'] . '` = 1'
         );
         $statement->execute([$email]);
         $record = $statement->fetch();
@@ -368,9 +366,11 @@ try {
 
     if ($action === 'customers' && $method === 'GET') {
         require_role('admin');
-        $statement = $pdo->query(
-            "SELECT id, nama, email, created_at FROM users WHERE role='customer' ORDER BY created_at DESC"
+        $schema = user_schema();
+        $statement = $pdo->prepare(
+            'SELECT id, `' . $schema['name'] . '` AS nama, email, created_at FROM users WHERE role=? ORDER BY created_at DESC'
         );
+        $statement->execute([$schema['customer_role']]);
         $customers = array_map(static fn(array $row): array => [
             'id' => (string) $row['id'], 'name' => $row['nama'],
             'email' => $row['email'], 'createdAt' => $row['created_at'],
