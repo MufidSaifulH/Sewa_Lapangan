@@ -13,20 +13,15 @@
     });
     return booking;
   };
-  const updateStatus = (id, status) => request("bookings", {
-    method: "PUT",
-    body: { id, status }
-  });
-  const setPaymentMethod = (id, paymentMethod) => request("payment-method", {
+  const confirmPayment = (id, paymentMethod) => request("payment-method", {
     method: "POST",
-    body: { bookingId: id, paymentMethod }
+    body: { bookingId: id, paymentMethod, paid: true }
   });
 
   window.DioFidBookingStore = {
     loadBookings,
     getSlots,
     createBooking,
-    updateStatus,
-    setPaymentMethod
+    confirmPayment
   };
 })();

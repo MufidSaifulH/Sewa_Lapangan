@@ -20,9 +20,9 @@
         <div class="breadcrumb">Menu utama <span aria-hidden="true">/</span> <strong data-admin-current-title>Lapangan</strong></div>
         <div class="topbar-right">
           <span class="today" data-admin-today></span>
-          <span class="notification" aria-hidden="true">
+          <a class="notification" href="bookings.html" aria-label="Buka daftar pemesanan" title="Buka daftar pemesanan">
             <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"></path></svg>
-          </span>
+          </a>
         </div>
       </header>
 
@@ -30,7 +30,7 @@
         <section class="page-heading" aria-labelledby="field-management-title">
           <div>
             <h1 id="field-management-title" data-admin-page-title>Kelola Lapangan</h1>
-            <p>Tambahkan dan atur informasi lapangan yang tersedia untuk pelanggan.</p>
+            <p>Tambahkan informasi lapangan dan alamat agar pelanggan dapat membuka petanya.</p>
           </div>
         </section>
 
@@ -66,6 +66,11 @@
               <input name="type" type="text" maxlength="80" placeholder="Contoh: Indoor, rumput sintetis" required>
             </label>
             <label>
+              Lokasi lapangan
+              <input name="location" type="text" maxlength="150" placeholder="Alamat atau nama tempat">
+              <span class="field-input-hint">Lokasi ini dipakai untuk peta interaktif. Kosongkan jika memakai alamat utama arena.</span>
+            </label>
+            <label>
               Fasilitas
               <input name="facilities" type="text" maxlength="200" placeholder="Contoh: Ruang ganti, toilet, bola">
             </label>
@@ -82,13 +87,11 @@
               Keterangan
               <textarea name="description" rows="3" maxlength="300" placeholder="Jelaskan fasilitas atau informasi lapangan." required></textarea>
             </label>
-            <label class="field-status-input">
-              Status
-              <select name="active">
-                <option value="true">Aktif — tampil untuk pelanggan</option>
-                <option value="false">Nonaktif — disembunyikan</option>
-              </select>
-            </label>
+            <div class="field-map-preview" id="field-map-preview">
+              <h3>Pratinjau lokasi</h3>
+              <iframe id="field-map-frame" title="Peta interaktif lokasi lapangan" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+              <a id="field-map-link" target="_blank" rel="noopener noreferrer">Buka lokasi di Google Maps</a>
+            </div>
             <div class="field-form-actions">
               <button class="primary-button" type="submit">Simpan Lapangan</button>
               <button class="secondary-button" type="button" data-field-cancel hidden>Batal</button>

@@ -32,7 +32,7 @@
           booking.fieldName,
           formatDate(booking.date, booking.time),
           formatPrice(booking.price),
-          booking.status === "confirmed" ? "Terkonfirmasi" : booking.status === "cancelled" ? "Dibatalkan" : "Menunggu"
+          booking.status === "confirmed" ? "Diterima" : booking.status === "cancelled" ? "Dibatalkan (riwayat)" : booking.status === "rejected" ? "Ditolak (riwayat)" : "Menunggu pembayaran"
         ].forEach((value) => {
           const cell = document.createElement("td");
           cell.textContent = value;

@@ -702,6 +702,33 @@ img.brand-mark {
   line-height: 1.6;
 }
 
+.field-map-section {
+  margin-top: 22px;
+}
+
+.field-map-section iframe {
+  display: block;
+  width: 100%;
+  min-height: 240px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f5f5f5;
+}
+
+.field-map-section a {
+  display: inline-block;
+  margin-top: 9px;
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.reservation-code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
 .payment-settings-full {
   grid-column: 1 / -1;
 }
@@ -1302,10 +1329,6 @@ img.brand-mark {
   grid-column: span 2;
 }
 
-.field-status-input {
-  grid-column: 1 / 2;
-}
-
 .field-form-actions {
   display: flex;
   align-items: center;
@@ -1391,21 +1414,6 @@ img.brand-mark {
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-}
-
-.field-status {
-  flex: 0 0 auto;
-  border-radius: 20px;
-  background: #f1f1f1;
-  color: #666;
-  padding: 4px 8px;
-  font-size: 10px;
-  font-weight: 600;
-}
-
-.field-status.is-active {
-  background: #eaf7ef;
-  color: #23834b;
 }
 
 .admin-field-actions {
@@ -1576,7 +1584,6 @@ html:not(.authorized) body {
   }
 
   .field-description,
-  .field-status-input,
   .field-form-message {
     grid-column: 1;
   }
@@ -1851,6 +1858,20 @@ html:not(.authorized) body {
   border-radius: 10px;
   background: white;
   padding: 18px;
+}
+
+.home-venue-map {
+  grid-column: 1 / -1;
+}
+
+.home-venue-map iframe {
+  display: block;
+  width: 100%;
+  min-height: 320px;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #f5f5f5;
 }
 
 .venue-label {

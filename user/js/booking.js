@@ -5,9 +5,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   try {
     const fields = await window.DioFidFields.loadFields();
-    const field = fields.find((item) => item.id === fieldId && item.active);
+    const field = fields.find((item) => item.id === fieldId);
     if (!field) {
-      errorMessage.textContent = "Lapangan tidak ditemukan atau sedang tidak tersedia.";
+      errorMessage.textContent = "Lapangan tidak ditemukan.";
       errorMessage.hidden = false;
       return;
     }
@@ -18,6 +18,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.querySelector("#detail-sport-visual").textContent = field.sport;
     document.querySelector("#detail-type").textContent = `${field.sport} · ${field.type}`;
     document.querySelector("#detail-sport").textContent = field.sport;
+    const mapLocation = field.location || window.DioFidFields.defaultLocation;
+    document.querySelector("#detail-location").textContent = mapLocation;
     document.querySelector("#detail-description").textContent = field.description;
     document.querySelector("#detail-facilities").textContent = field.facilities || "Belum ada informasi fasilitas.";
     document.querySelector("#detail-hours").textContent = "08:00–22:00";
@@ -34,6 +36,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       currency: "IDR",
       maximumFractionDigits: 0
     }).format(field.price)} / jam`;
+    const mapQuery = encodeURIComponent(mapLocation);
+    document.querySelector("#detail-map-frame").src = `https://www.google.com/maps?q=${mapQuery}&output=embed`;
+    document.querySelector("#detail-map-link").href =
+      `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
+    document.querySelector("#detail-map").hidden = false;
 
     const dateInput = document.querySelector("#booking-date");
     const timeSelect = document.querySelector("#booking-time");
@@ -159,6 +166,29 @@ document.addEventListener("DOMContentLoaded", async () => {
       event.preventDefault();
       message.classList.remove("is-error");
       try {
+        const session = await window.DioFidAuth.getSession();
+        if (!session || session.role !== "user") {
+          throw new Error("Sesi pelanggan tidak valid. Silakan masuk kembali.");
+        }
+        const [year, month, day] = dateInput.value.split("-").map(Number);
+        const formattedDate = new Intl.DateTimeFormat("id-ID", {
+          day: "numeric",
+          month: "long",
+          year: "numeric"
+        }).format(new Date(year, month - 1, day));
+        const endTime = endTimeSelect.value;
+        const total = money.format(field.price * (Number(endTime.slice(0, 2)) - Number(timeSelect.value.slice(0, 2))));
+        const confirmed = window.confirm([
+          "Konfirmasi pesanan lapangan?",
+          `Nama: ${session.name}`,
+          `Lapangan: ${field.name}`,
+          `Jadwal: ${formattedDate}, ${timeSelect.value}–${endTime}`,
+          `Total: ${total}`,
+          "",
+          "Pilih OK untuk menyimpan pesanan dan membuat kode booking otomatis, atau Batal untuk kembali mengubah jadwal."
+        ].join("\n"));
+        if (!confirmed) return;
+
         const booking = await window.DioFidBookingStore.createBooking({
           fieldId: field.id,
           date: dateInput.value,

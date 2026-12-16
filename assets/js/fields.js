@@ -1,5 +1,6 @@
 (() => {
   const MAX_PHOTO_SIZE = 1024 * 1024;
+  const DEFAULT_LOCATION = "Jalan Ngawi, Kabupaten Jomokerto, Provinsi Rongawi";
   let handleEditField = () => {};
   let handleDeleteField = () => {};
   const loadFields = async () => (await window.DioFidAuth.request("fields")).fields;
@@ -32,9 +33,8 @@
     if (!list) return;
 
     const emptyMessage = document.getElementById("fields-empty");
-    const activeFields = fields.filter((field) => field.active);
     list.replaceChildren();
-    activeFields.forEach((field) => {
+    fields.forEach((field) => {
       const card = createElement("a", "field-card");
       card.href = `detail.html?id=${encodeURIComponent(field.id)}`;
       card.append(createVisual(field));
@@ -53,14 +53,12 @@
       list.append(card);
     });
 
-    emptyMessage.hidden = activeFields.length > 0;
+    emptyMessage.hidden = fields.length > 0;
   };
 
   const renderAdminFields = (fields) => {
     const total = document.querySelector("[data-field-count]");
-    const active = document.querySelector("[data-active-field-count]");
     if (total) total.textContent = String(fields.length);
-    if (active) active.textContent = `${fields.filter((field) => field.active).length} tersedia`;
 
     const list = document.getElementById("admin-field-list");
     if (!list) return;
@@ -78,9 +76,9 @@
       const details = createElement("div", "admin-field-content");
       const titleRow = createElement("div", "admin-field-title");
       titleRow.append(createElement("h3", "", field.name));
-      titleRow.append(createElement("span", `field-status${field.active ? " is-active" : ""}`, field.active ? "Aktif" : "Nonaktif"));
       details.append(titleRow);
       details.append(createElement("p", "", `${field.sport} · ${field.type}`));
+      if (field.location) details.append(createElement("p", "", `Lokasi: ${field.location}`));
       details.append(createElement("p", "", `${formatPrice(field.price)} per jam`));
       details.append(createElement("p", "admin-field-description", field.description));
 
@@ -122,10 +120,23 @@
     if (!form) return fields;
     const cancelButton = document.querySelector("[data-field-cancel]");
     const submitButton = form.querySelector('[type="submit"]');
+    const locationInput = form.elements.location;
+    const mapPreview = document.getElementById("field-map-preview");
+    const mapFrame = document.getElementById("field-map-frame");
+    const mapLink = document.getElementById("field-map-link");
+
+    const updateMapPreview = () => {
+      const location = locationInput.value.trim();
+      const query = encodeURIComponent(location || DEFAULT_LOCATION);
+      mapPreview.hidden = false;
+      mapFrame.src = `https://www.google.com/maps?q=${query}&output=embed`;
+      mapLink.href = `https://www.google.com/maps/search/?api=1&query=${query}`;
+    };
 
     const resetForm = () => {
       form.reset();
       form.elements.id.value = "";
+      updateMapPreview();
       submitButton.textContent = "Simpan Lapangan";
       cancelButton.hidden = true;
       showFormMessage("", false);
@@ -136,10 +147,11 @@
       form.elements.name.value = field.name;
       form.elements.sport.value = field.sport;
       form.elements.type.value = field.type;
+      locationInput.value = field.location || "";
       form.elements.facilities.value = field.facilities;
       form.elements.price.value = String(field.price);
       form.elements.description.value = field.description;
-      form.elements.active.value = String(field.active);
+      updateMapPreview();
       submitButton.textContent = "Simpan Perubahan";
       cancelButton.hidden = false;
       showFormMessage("Mode edit: foto lama tetap digunakan jika foto baru tidak dipilih.", false);
@@ -149,20 +161,24 @@
     handleDeleteField = async (field) => {
       if (!window.confirm(`Hapus lapangan "${field.name}"?`)) return;
       try {
-        await window.DioFidAuth.request("fields", {
+        const result = await window.DioFidAuth.request("fields", {
           method: "DELETE",
           body: { id: field.id }
         });
         fields = await loadFields();
         render(fields);
         resetForm();
-        showFormMessage("Lapangan berhasil dihapus.", false);
+        showFormMessage(result.archived
+          ? "Lapangan dihapus dari daftar. Riwayat pemesanan/pemeliharaan tetap tersimpan."
+          : "Lapangan berhasil dihapus.", false);
       } catch (error) {
         showFormMessage(error.message || "Lapangan tidak dapat dihapus.", true);
       }
     };
 
     cancelButton.addEventListener("click", resetForm);
+    locationInput.addEventListener("input", updateMapPreview);
+    updateMapPreview();
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -199,11 +215,11 @@
           name,
           sport,
           type,
+          location: String(data.get("location") || "").trim(),
           facilities: String(data.get("facilities") || "").trim(),
           price,
           description: String(data.get("description") || "").trim(),
-          photo,
-          active: data.get("active") === "true"
+          photo
         };
         await window.DioFidAuth.request("fields", {
           method: "POST",
@@ -221,7 +237,7 @@
     return fields;
   };
 
-  window.DioFidFields = { loadFields };
+  window.DioFidFields = { loadFields, defaultLocation: DEFAULT_LOCATION };
 
   document.addEventListener("DOMContentLoaded", () => {
     loadFields().then((loadedFields) => {

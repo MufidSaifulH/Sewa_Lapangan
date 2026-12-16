@@ -32,16 +32,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!booking) throw new Error("Bukti reservasi tidak ditemukan untuk akun ini.");
 
     const statusLabels = {
-      pending: "Menunggu konfirmasi",
-      confirmed: "Terkonfirmasi",
-      cancelled: "Dibatalkan"
+      pending: "Menunggu pembayaran",
+      confirmed: "Diterima",
+      cancelled: "Dibatalkan (riwayat)",
+      rejected: "Ditolak (riwayat)"
     };
     const startHour = Number(booking.time.split(":")[0]);
     const endTime = booking.endTime ||
       (startHour === 23 ? "24:00" : `${String(startHour + 1).padStart(2, "0")}:00`);
-    const reservationCode = typeof booking.code === "string" && booking.code.trim()
-      ? booking.code.trim()
-      : `DF-${String(booking.id).padStart(6, "0")}`;
+    const reservationCode = booking.code.trim();
+    if (!reservationCode) throw new Error("Kode booking tidak tersedia. Silakan hubungi pengelola.");
 
     document.title = `Bukti Reservasi ${booking.id} | DioFid Arena`;
     document.querySelector("#reservation-code").textContent = reservationCode.toUpperCase();

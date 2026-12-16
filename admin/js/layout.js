@@ -30,6 +30,12 @@
       href: "reports.html",
       icon: '<path d="M4 19V5M4 19h17"></path><path d="m7 15 4-4 3 2 6-7"></path>'
     },
+    {
+      id: "settings",
+      label: "Pengaturan pembayaran",
+      href: "settings.html",
+      icon: '<circle cx="12" cy="12" r="3"></circle><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1-.1 1.8Z"></path>'
+    },
   ];
 
   const sidebar = document.querySelector("[data-admin-sidebar]");
@@ -72,5 +78,80 @@
       month: "long",
       year: "numeric"
     }).format(new Date());
+  }
+
+  const notificationLink = document.querySelector(".notification");
+  if (notificationLink) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "notification-wrapper";
+    notificationLink.parentNode.insertBefore(wrapper, notificationLink);
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = notificationLink.className;
+    button.setAttribute("aria-label", "Notifikasi booking menunggu pembayaran");
+    button.setAttribute("aria-expanded", "false");
+    button.title = "Booking menunggu pembayaran";
+    button.innerHTML = notificationLink.innerHTML;
+
+    const count = document.createElement("span");
+    count.className = "notification-count";
+    count.hidden = true;
+    button.append(count);
+
+    const panel = document.createElement("section");
+    panel.className = "notification-panel";
+    panel.hidden = true;
+    panel.setAttribute("aria-label", "Booking yang menunggu pembayaran");
+    const heading = document.createElement("h2");
+    heading.textContent = "Menunggu pembayaran pelanggan";
+    const message = document.createElement("p");
+    message.className = "notification-message";
+    message.textContent = "Memuat notifikasi...";
+    const list = document.createElement("ul");
+    const allBookings = document.createElement("a");
+    allBookings.href = "bookings.html";
+    allBookings.textContent = "Buka semua pemesanan";
+    panel.append(heading, message, list, allBookings);
+    wrapper.append(button, panel);
+
+    button.addEventListener("click", () => {
+      const isOpen = !panel.hidden;
+      panel.hidden = isOpen;
+      button.setAttribute("aria-expanded", String(!isOpen));
+    });
+    document.addEventListener("click", (event) => {
+      if (!wrapper.contains(event.target)) {
+        panel.hidden = true;
+        button.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      try {
+        const { bookings } = await window.DioFidAuth.request("bookings");
+        const pending = bookings.filter((booking) => booking.status === "pending");
+        count.textContent = String(pending.length);
+        count.hidden = pending.length === 0;
+        button.title = `${pending.length} booking menunggu pembayaran`;
+        list.replaceChildren();
+        if (pending.length === 0) {
+          message.textContent = "Tidak ada booking yang menunggu pembayaran.";
+          return;
+        }
+
+        message.textContent = `${pending.length} booking menunggu pelanggan menyelesaikan simulasi pembayaran.`;
+        pending.slice(0, 5).forEach((booking) => {
+          const item = document.createElement("li");
+          const link = document.createElement("a");
+          link.href = "bookings.html";
+          link.textContent = `${booking.customerName} · ${booking.fieldName} · ${booking.code}`;
+          item.append(link);
+          list.append(item);
+        });
+      } catch (error) {
+        message.textContent = error.message || "Notifikasi tidak dapat dimuat.";
+      }
+    });
   }
 })();

@@ -53,10 +53,16 @@
           <p class="field-card-details" id="detail-type"></p>
           <dl class="field-detail-list">
             <div><dt>Jenis olahraga</dt><dd id="detail-sport"></dd></div>
+            <div><dt>Lokasi</dt><dd id="detail-location"></dd></div>
             <div><dt>Deskripsi</dt><dd id="detail-description"></dd></div>
             <div><dt>Fasilitas</dt><dd id="detail-facilities"></dd></div>
             <div><dt>Jam operasional</dt><dd id="detail-hours"></dd></div>
           </dl>
+          <section class="field-map-section" id="detail-map" aria-label="Peta lokasi lapangan" hidden>
+            <h2>Peta lokasi</h2>
+            <iframe id="detail-map-frame" title="Peta interaktif lokasi lapangan" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+            <a id="detail-map-link" target="_blank" rel="noopener noreferrer">Buka lokasi di Google Maps</a>
+          </section>
         </div>
       </section>
 
@@ -85,10 +91,10 @@
           <button class="book-button" type="submit">Lanjut ke pembayaran</button>
           <p class="booking-form-message" id="booking-message" role="status" aria-live="polite"></p>
         </form>
-        <p class="booking-help">Pemesanan akan berstatus menunggu konfirmasi admin.</p>
+        <p class="booking-help">Pesanan belum dibuat sampai Anda mengonfirmasi ringkasan. Pembatalan tersedia di popup sebelum pesanan disimpan.</p>
         <section class="payment-instructions" id="payment-instructions" aria-labelledby="payment-title" hidden>
           <h3 id="payment-title">Informasi Pembayaran</h3>
-          <p>Silakan lakukan pembayaran sesuai instruksi berikut. Konfirmasi pembayaran tetap dilakukan oleh admin.</p>
+          <p>Ikuti instruksi metode pembayaran, lalu konfirmasikan pembayaran simulasi dari halaman pembayaran untuk langsung menerima booking.</p>
           <p class="payment-total">Total pembayaran: <strong id="payment-total"></strong></p>
           <div class="payment-option" id="customer-qris-option" hidden>
             <h4>QRIS</h4>

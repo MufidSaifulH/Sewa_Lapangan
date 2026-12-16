@@ -57,14 +57,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       title.textContent = booking.fieldName;
       const reference = document.createElement("p");
       reference.className = "transaction-reference";
-      reference.textContent = `ID transaksi: ${booking.id}`;
+      reference.textContent = `Kode booking: ${booking.code}`;
       titleGroup.append(title, reference);
 
       const status = document.createElement("span");
       const statusLabels = {
-        pending: "Menunggu konfirmasi",
-        confirmed: "Terkonfirmasi",
-        cancelled: "Dibatalkan"
+        pending: "Menunggu pembayaran",
+        confirmed: "Diterima",
+        cancelled: "Dibatalkan (riwayat)",
+        rejected: "Ditolak (riwayat)"
       };
       status.className = `transaction-status is-${booking.status}`;
       status.textContent = statusLabels[booking.status];
@@ -88,7 +89,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       proofLink.href = `bukti-reservasi.html?bookingId=${encodeURIComponent(booking.id)}`;
       proofLink.textContent = "Lihat bukti reservasi";
 
-      card.append(heading, details, proofLink);
+      card.append(heading, details);
+      if (booking.status === "pending") {
+        const paymentLink = document.createElement("a");
+        paymentLink.className = "book-button transaction-proof-link";
+        paymentLink.href = `payment.html?bookingId=${encodeURIComponent(booking.id)}`;
+        paymentLink.textContent = "Lanjutkan pembayaran";
+        card.append(paymentLink);
+      }
+      card.append(proofLink);
       list.append(card);
     });
   } catch (error) {

@@ -22,6 +22,7 @@
       [
         booking.customerName,
         booking.customerEmail,
+        booking.code,
         booking.fieldName,
         formatDate(booking.date, booking.endTime ? `${booking.time}–${booking.endTime}` : booking.time),
         formatPrice(booking.price),
@@ -29,35 +30,27 @@
           ? "QRIS"
           : booking.paymentMethod === "transfer"
             ? "Transfer bank"
-            : "Belum dipilih"
-      ].forEach((value) => {
+            : booking.paymentMethod === "simulasi"
+              ? "Simulasi"
+              : "Belum dipilih"
+      ].forEach((value, index) => {
         const cell = document.createElement("td");
         cell.textContent = value;
+        if (index === 2) cell.className = "booking-code-cell";
         row.append(cell);
       });
 
       const statusCell = document.createElement("td");
-      const select = document.createElement("select");
-      select.className = "booking-status-select";
-      select.setAttribute("aria-label", `Status pemesanan ${booking.customerName}`);
-      [
-        ["pending", "Menunggu"],
-        ["confirmed", "Terkonfirmasi"],
-        ["cancelled", "Dibatalkan"]
-      ].forEach(([value, label]) => {
-        const option = new Option(label, value, false, booking.status === value);
-        select.add(option);
-      });
-      select.addEventListener("change", async () => {
-        try {
-          await window.DioFidBookingStore.updateStatus(booking.id, select.value);
-          await render();
-        } catch (error) {
-          select.value = booking.status;
-          message.textContent = error.message || "Status pemesanan tidak dapat diperbarui.";
-        }
-      });
-      statusCell.append(select);
+      const status = document.createElement("span");
+      status.className = `booking-status-label is-${booking.status}`;
+      status.textContent = booking.status === "confirmed"
+        ? "Diterima"
+        : booking.status === "pending"
+          ? "Menunggu pembayaran"
+          : booking.status === "cancelled"
+            ? "Dibatalkan (riwayat)"
+            : "Ditolak (riwayat)";
+      statusCell.append(status);
       row.append(statusCell);
       body.append(row);
     });

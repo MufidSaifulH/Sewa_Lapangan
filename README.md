@@ -42,6 +42,8 @@ Aplikasi memakai PHP 8.1 atau lebih baru, MySQL 8.0.16 atau lebih baru, serta ek
 
 Data akun, lapangan, jadwal, ketersediaan, pemesanan, pembayaran, pengaturan pembayaran, dan pemeliharaan dibaca dan ditulis melalui `api/index.php` ke tabel `users`, `lapangan`, `jam_operasional`, `jadwal_lapangan`, `ketersediaan`, `pemesanan`, `pembayaran`, `payment_settings`, dan `pemeliharaan`. Kata sandi disimpan menggunakan `password_hash`; autentikasi dan role divalidasi di server, sedangkan sesi login menggunakan cookie sesi PHP (bukan penyimpanan browser).
 
+Kode booking dibuat oleh server saat pelanggan menekan OK pada popup konfirmasi pesanan (aksi `POST bookings`), sebelum pembayaran. Kode yang sama ditampilkan pada pembayaran, riwayat pelanggan, bukti reservasi, dan daftar admin; tombol pembayaran hanya mencatat metode simulasi dan mengubah status booking menjadi diterima. Metode "Simulasi" tetap tersedia jika admin belum mengisi QRIS/rekening. Pembatalan dilakukan sebelum pesanan disimpan. Admin dapat mengelola lokasi lapangan; alamat tersebut ditampilkan sebagai peta Google Maps interaktif. Lapangan yang memiliki pemesanan atau riwayat pemeliharaan diarsipkan dari daftar agar riwayat transaksi tetap utuh; lapangan tanpa riwayat dihapus beserta jadwal kosongnya.
+
 Metode QRIS dan rekening yang diatur dari menu admin tersimpan di tabel `payment_settings`, sehingga dapat digunakan pelanggan dari browser/perangkat lain.
 
 Untuk memperbarui database lama tanpa menghapus tabel atau data lama, cadangkan database, impor `sewa_lapangan.sql`, lalu jalankan migrasi pemesanan lama:

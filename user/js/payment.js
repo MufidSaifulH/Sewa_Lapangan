@@ -15,11 +15,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     const booking = (await window.DioFidBookingStore.loadBookings())
       .find((item) => item.id === bookingId);
     if (!booking) throw new Error("Pemesanan tidak ditemukan untuk akun ini.");
+    if (!booking.code) throw new Error("Kode booking tidak tersedia. Silakan hubungi pengelola.");
 
     const settings = await window.DioFidPaymentStore.loadSettings();
     const availableMethods = window.DioFidPaymentStore.getAvailableMethods(settings);
-    if (availableMethods.length === 0) {
-      throw new Error("Admin belum menyiapkan metode pembayaran. Silakan hubungi pengelola.");
+    const paymentMethods = availableMethods.length > 0 ? [...availableMethods] : ["simulasi"];
+    if (booking.paymentMethod === "simulasi" && !paymentMethods.includes("simulasi")) {
+      paymentMethods.push("simulasi");
     }
     content.hidden = false;
     document.querySelector("#payment-field").textContent = booking.fieldName;
@@ -44,13 +46,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       currency: "IDR",
       maximumFractionDigits: 0
     }).format(booking.price);
+    document.querySelector("#payment-code").textContent = booking.code;
 
     const methodList = document.querySelector("#payment-methods");
     const instructions = document.querySelector("#payment-instructions");
-    const selectedMethod = availableMethods.includes(booking.paymentMethod)
+    const selectedMethod = paymentMethods.includes(booking.paymentMethod)
       ? booking.paymentMethod
-      : availableMethods[0];
-    availableMethods.forEach((method) => {
+      : paymentMethods[0];
+    paymentMethods.forEach((method) => {
       const label = document.createElement("label");
       label.className = "payment-method";
       const input = document.createElement("input");
@@ -60,13 +63,21 @@ document.addEventListener("DOMContentLoaded", async () => {
       input.checked = method === selectedMethod;
       input.addEventListener("change", () => renderInstructions(method));
       const text = document.createElement("span");
-      text.textContent = method === "qris" ? "QRIS" : "Transfer bank";
+      text.textContent = method === "qris" ? "QRIS" : method === "transfer" ? "Transfer bank" : "Pembayaran simulasi";
       label.append(input, text);
       methodList.append(label);
     });
 
     const renderInstructions = (method) => {
       instructions.replaceChildren();
+      if (method === "simulasi") {
+        const heading = document.createElement("h3");
+        heading.textContent = "Pembayaran simulasi";
+        const note = document.createElement("p");
+        note.textContent = "Tidak ada transaksi sungguhan. Tekan tombol konfirmasi setelah memilih metode ini untuk langsung menerima booking.";
+        instructions.append(heading, note);
+        return;
+      }
       if (method === "qris") {
         const heading = document.createElement("h3");
         heading.textContent = "Pindai kode QRIS";
@@ -99,19 +110,30 @@ document.addEventListener("DOMContentLoaded", async () => {
     };
 
     renderInstructions(selectedMethod);
+    proofLink.href = `bukti-reservasi.html?bookingId=${encodeURIComponent(booking.id)}`;
+
+    const showPaymentAccepted = () => {
+      message.textContent = "Pembayaran simulasi diterima. Booking Anda sekarang berstatus diterima.";
+      proofLink.hidden = false;
+      form.querySelectorAll("input[name='paymentMethod'], button[type='submit']")
+        .forEach((control) => { control.disabled = true; });
+      form.querySelector('[type="submit"]').textContent = "Booking diterima";
+    };
+
+    if (booking.status === "confirmed") showPaymentAccepted();
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
+      if (booking.status === "confirmed") return;
       message.classList.remove("is-error");
       try {
         const selected = form.elements.paymentMethod.value;
-        if (!availableMethods.includes(selected)) {
+        if (!paymentMethods.includes(selected)) {
           throw new Error("Pilih metode pembayaran yang tersedia.");
         }
-        await window.DioFidBookingStore.setPaymentMethod(booking.id, selected);
-        message.textContent = `Metode ${selected === "qris" ? "QRIS" : "transfer bank"} tersimpan. Silakan lakukan pembayaran sesuai instruksi di atas.`;
-        proofLink.href = `bukti-reservasi.html?bookingId=${encodeURIComponent(booking.id)}`;
-        proofLink.hidden = false;
+        await window.DioFidBookingStore.confirmPayment(booking.id, selected);
+        booking.status = "confirmed";
+        showPaymentAccepted();
       } catch (error) {
         message.textContent = error.message || "Pilihan pembayaran tidak dapat disimpan.";
         message.classList.add("is-error");
